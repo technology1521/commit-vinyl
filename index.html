@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Print a year of Git commits as a vinyl sleeve. Paste dates, choose the ink and save a local SVG or PNG. No sign-in or upload.">
+<title>Commit Vinyl — Press a year of Git history</title>
+<link rel="icon" href="record.svg" type="image/svg+xml">
+<link rel="stylesheet" href="press.css">
+<script defer src="vinyl.js"></script>
+<script defer src="press.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="record.svg" width="38" height="38" alt="">Commit Vinyl</div>
+  <nav><button id="language" lang="zh-CN">中文</button><a href="https://github.com/technology1521/commit-vinyl" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+</header>
+<main>
+  <section class="editor">
+    <div class="intro">
+      <p class="eyebrow"><b></b> <span data-t="stamp">OFFLINE RECORD PRESS</span></p>
+      <h1 data-t="hero">Your year<br>on vinyl.</h1>
+      <p class="lede" data-t="lede">Turn Git dates into a record sleeve. One line per day, one side per year.</p>
+    </div>
+    <div class="source">
+      <h2><span data-t="source">Commit dates</span> <span id="sourceBadge"></span></h2>
+      <p data-t="how">Run this inside a repository. Paste the output below.</p>
+      <div class="cmd">
+        <code id="command" tabindex="0">git log --format=%aI</code>
+        <button id="copy" data-t="copy">Copy</button>
+      </div>
+      <div class="entry">
+        <textarea id="dates" rows="3" spellcheck="false" aria-label="Commit dates" placeholder="2026-07-14T14:28:10+08:00&#10;2026-07-16T09:40:00+08:00"></textarea>
+        <div class="row">
+          <button id="fileOpen" data-t="file">Open file</button>
+          <input hidden id="file" type="file" accept=".txt,.log,.csv,text/plain">
+          <button id="restore" data-t="restore">Reset sample</button>
+          <span id="local" data-t="local">Local only</span>
+        </div>
+      </div>
+      <p id="message" role="status"></p>
+    </div>
+    <div class="choices">
+      <label><span data-t="project">Sleeve title</span><input id="title" maxlength="60" autocomplete="off" value="Night shift" dir="auto"></label>
+      <label><span data-t="year">Year</span><select id="year"></select></label>
+    </div>
+    <div class="finishing">
+      <fieldset><legend data-t="ink">Ink</legend>
+        <div id="inks">
+          <button data-ink="cayenne" aria-pressed="true"></button>
+          <button data-ink="lagoon" aria-pressed="false"></button>
+          <button data-ink="citrus" aria-pressed="false"></button>
+          <button data-ink="nocturne" aria-pressed="false"></button>
+        </div>
+      </fieldset>
+      <label class="clock"><input id="utc" type="checkbox"><span data-t="utc">Group by UTC</span></label>
+    </div>
+  </section>
+  <section class="deck" aria-label="Vinyl">
+    <div id="stage">
+      <div id="sleeve" role="img"></div>
+      <div id="hover" hidden></div>
+    </div>
+    <div id="cursor">
+      <span id="spot"></span>
+      <input type="range" id="day" min="0" value="0" max="364" aria-label="Inspect a date">
+      <span id="hits"></span>
+    </div>
+    <div class="save">
+      <button id="png"><span data-t="png">Save PNG</span><small>2400 × 2400</small></button>
+      <button id="svg"><span data-t="svg">Save SVG</span><small data-t="vector">Vector</small></button>
+    </div>
+    <details>
+      <summary data-t="legend">How to read the record</summary>
+      <p data-t="explain"></p>
+    </details>
+  </section>
+</main>
+<footer><span>COMMIT VINYL &nbsp; / &nbsp; 01</span><span data-t="footer">Only dates and the title shape your artwork.</span></footer>
+<noscript>Enable JavaScript or run node cli.cjs --help.</noscript>
+</body>
+</html>
