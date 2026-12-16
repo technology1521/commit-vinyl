@@ -188,3 +188,57 @@ test('CLI comparison supports nonconsecutive years, strict options and a local c
     assert.equal(bad.stdout,'')
   }
 })
+
+test('theme pairs share accessible descriptions and local links on all layouts',()=>{
+  const years=v.dates('2024-02-29T20:14:26Z\n2025-03-01,3')
+  for (const layout of ['square','banner','compare']) {
+    const stats=layout==='compare' ? v.compare(years,2024,2025,'03-01') : v.summary(2024,years.get(2024))
+    const opts={layout,lang:'zh',title:'春 "A" & <月>',credit:true,theme:'nocturne',base:'封面 A'}
+    const pair=v.picture(stats,opts)
+    assert.match(pair.markdown,/alt="春 &quot;A&quot; &amp; &lt;月&gt; · /)
+    assert.doesNotMatch(pair.markdown,/https?:|Commit Vinyl|20:14:26/)
+    const paths=Array.from(pair.markdown.matchAll(/(?:src|srcset)="\.\/([^"]+)"/g),m=>decodeURIComponent(m[1]))
+    assert.deepEqual(paths,['封面 A-dark.svg','封面 A-light.svg','封面 A-light.svg'])
+    assert.equal(pair.light.svg,v.render(stats,{...opts,theme:'lagoon'}))
+    assert.equal(pair.dark.svg,v.render(stats,opts))
+    assert.equal(v.picture(stats,{layout}).base,v.name(stats,layout,'svg').slice(0,-4))
+  }
+})
+
+test('picture file stems are portable, local and distinct from the artwork title',()=>{
+  const s=v.summary(2024,v.dates('2024-05-13').get(2024))
+  for (const base of ['','../year','C:\\file','my.svg',' leading','trailing ','two,files','a'.repeat(61)]) {
+    assert.throws(()=>v.picture(s,{base}),/filename/)
+  }
+  const pair=v.picture(s,{title:'Tide & wind',base:'A-2_test'})
+  assert.equal(pair.light.file,'A-2_test-light.svg')
+  assert.equal(pair.dark.file,'A-2_test-dark.svg')
+})
+
+test('CLI prints only the picture snippet and rolls back a partial pair on a name clash',t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'vinyl pair '))
+  const base=path.join(dir,'双年 A')
+  const files=[base+'-light.svg',base+'-dark.svg']
+  t.after(()=>{for(const file of files) if(fs.existsSync(file)) fs.unlinkSync(file);fs.rmdirSync(dir)})
+  const args=['--picture',base,'--compare','2024','--year','2025','--through','04-30','--zh','--title','回声','--theme','citrus']
+  const input='2024-03-01,7\n2025-04-30,4'
+  fs.writeFileSync(files[1],'existing')
+  assert.equal(cli(input,...args).status,2)
+  assert.equal(fs.readFileSync(files[1],'utf8'),'existing')
+  assert.equal(fs.existsSync(files[0]),false)
+  fs.unlinkSync(files[1])
+  assert.equal(cli(input,...args,'--out',files[0]).status,2)
+  assert.equal(cli(input,'--picture',base+'.svg').status,2)
+  assert.deepEqual(fs.readdirSync(dir),[])
+  const run=cli(input,...args)
+  assert.equal(run.status,0,run.stderr)
+  assert.match(run.stdout,/^<picture>\n.*dark.*%20A-dark\.svg/)
+  assert.match(run.stdout,/回声 · Git 年度对照.*04-30.*7 次提交.*4 次提交/)
+  assert.doesNotMatch(run.stdout,/vinyl pair|https?:/)
+  for (const [i,file] of files.entries()) {
+    const svg=fs.readFileSync(file,'utf8')
+    assert.match(svg,/viewBox="0 0 1440 820"/)
+    assert.ok(svg.includes(i?'#191d28':'#f4d859'))
+  }
+  assert.equal(cli(input,...args).status,2)
+})

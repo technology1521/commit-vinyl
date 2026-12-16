@@ -90,6 +90,33 @@
       <button id="png"><span data-t="png">Save PNG</span><small id="pixels">2400 × 2400</small></button>
       <button id="svg"><span data-t="svg">Save SVG</span><small data-t="vector">Vector</small></button>
     </div>
+    <details id="adaptive">
+      <summary><span data-t="adaptive">Light &amp; dark README</span><small>2 SVG + ZIP</small></summary>
+      <p id="pairHelp" data-t="pairHelp"></p>
+      <label class="baseName"><span data-t="fileBase">File name</span>
+        <input id="fileBase" type="text" spellcheck="false" dir="auto" autocomplete="off" aria-describedby="baseError">
+      </label>
+      <p id="baseError" role="status"></p>
+      <div class="proofs">
+        <button id="lightSvg" type="button">
+          <span class="proof" aria-hidden="true"></span>
+          <span data-t="lightSvg">Save light SVG</span><small dir="ltr"></small>
+        </button>
+        <button id="darkSvg" type="button">
+          <span class="proof" aria-hidden="true"></span>
+          <span data-t="darkSvg">Save dark SVG</span><small dir="ltr"></small>
+        </button>
+      </div>
+      <p id="zipHelp" data-t="zipHelp"></p>
+      <div class="pairActions">
+        <button id="saveZip" type="button" aria-describedby="zipHelp" data-t="saveZip">Download ZIP</button>
+        <button id="copyPicture" type="button" data-t="copyPicture">Copy Markdown</button>
+      </div>
+      <p id="pictureNotice" role="status"></p>
+      <label class="markup"><span data-t="pictureLabel">README code</span>
+        <textarea id="pictureText" readonly rows="7" aria-describedby="zipHelp" spellcheck="false"></textarea>
+      </label>
+    </details>
     <section id="readme" aria-labelledby="paste" hidden>
       <div class="snippet">
         <label id="paste" for="markdown" data-t="paste">README Markdown</label>

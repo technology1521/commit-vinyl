@@ -4,7 +4,29 @@
 
 **把一年的 Git 提交做成唱片封面或 GitHub 主页横幅。** 只需每次提交的日期，就能在本地导出 SVG 或 PNG，离线可用。
 
-![潮汐之间 · 2025 年 Git 唱片，947 次提交，活跃 235 天，最长连续 11 天，峰值日 2025-01-27 有 11 次提交。](./banner-zh.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./banner-zh-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./banner-zh.svg">
+  <img alt="潮汐之间 · 2025 年 Git 唱片，947 次提交，活跃 235 天，最长连续 11 天，峰值日 2025-01-27 有 11 次提交。" src="./banner-zh.svg">
+</picture>
+
+## 让横幅跟随读者的明暗主题
+
+上图用同一份示例数据做了[浅色版](./banner-zh.svg)和[深色版](./banner-zh-dark.svg)。阅读器不支持主题切换时，会显示浅色版。
+
+1. [打开「README 明暗双图」](https://technology1521.github.io/commit-vinyl/?layout=banner&picture=1#zh)。粘贴日期，选择方形封面、横幅或年度对照。浅色图采用你选的配色，深色图固定用夜曲蓝。选中夜曲蓝时，浅色图改用潟湖绿。
+2. 文件名留空可自动命名，也可以填入 `profile`。点击「下载 ZIP」，一次保存两张 SVG 和一份 Markdown 文件。点击各自的预览图也能单独下载。
+3. 将两张 SVG 解压到 `README.md` 所在目录，在双图面板里点击「复制 Markdown」。把整段 `<picture>` 代码贴到 README，前后各留一个空行，连同图片一起提交。代码包含相对路径和统计数据的替代文本。如果移动或重命名图片，请同步修改两处 `srcset` 和一处 `src`。
+
+文件名以文字或数字开头，最多 60 个字符，可包含文字、数字、连字符、下划线和中间的空格。无需填写扩展名。例如填入 `profile`，会得到 `profile-light.svg` 和 `profile-dark.svg`。
+
+用 Git 克隆本项目后，在仓库目录用 Node.js 22 或更新版本运行下面的命令，就能拿本项目最初的真实提交日期做一组横幅。该版本共有 5 次提交，活跃 2 天。去掉 Git 命令中的版本号即可统计后续提交。
+
+```sh
+git log 8b9dde41ba --format=%aI | node cli.cjs --banner --zh --title "初次压片" --picture profile
+```
+
+命令行会新建两张 SVG 并输出可粘贴的代码。可以指定已有目录，例如 `--picture ../my-project/profile`，README 要与图片放在同一目录。已有文件不会被覆盖。`--picture` 和 `--out` 只能选一个。
 
 ## 把唱片放进 README
 
@@ -17,6 +39,8 @@
 [看 12 秒演示，用四条跨时区记录试一试](https://technology1521.github.io/zh/notes/year-in-git/)，看看为什么元旦凌晨的提交会出现在去年的唱片上。
 
 ## 年度对照，两年看同一段时间
+
+[跟着案例对比两年 1 至 9 月的提交记录](https://technology1521.github.io/zh/notes/compare-git-years/)，看看统一截止日后数据怎样变化。
 
 [打开年度对照](https://technology1521.github.io/commit-vinyl/?layout=compare#zh)，或在离线版选择「年度对照」。选两个不同的年份，再填截止日。输入 `09-30` 包含 9 月 30 日当天，`12-31` 表示全年。「自动」会取两年最后一次提交中较早的月日。如果知道数据实际覆盖到哪天，可以手动填写。
 
@@ -58,7 +82,7 @@ git -C ../your-repo log --format=%aI | node cli.cjs --zh --title "周末项目" 
 node --test test.cjs
 ```
 
-用 `--compare` 指定 A 面年份，`--year` 指定 B 面年份。省略 `--through` 时自动选择截止日。单年模式加入 `--banner` 可导出 3:1 横幅，默认导出方形封面。默认使用输入中最近的年份。可以用 `--year 2025` 指定年份，`--utc` 按 UTC 日期统计，`--zh` 使用中文标签。配色可选 `cayenne`、`lagoon`、`citrus`、`nocturne`。省略 `--out` 会把 SVG 写到标准输出，指定输出路径时只创建新文件。
+用 `--compare` 指定 A 面年份，`--year` 指定 B 面年份。省略 `--through` 时自动选择截止日。单年模式加入 `--banner` 可导出 3:1 横幅，默认导出方形封面。默认使用输入中最近的年份。可以用 `--year 2025` 指定年份，`--utc` 按 UTC 日期统计，`--zh` 使用中文标签。配色可选 `cayenne`、`lagoon`、`citrus`、`nocturne`。同时省略 `--out` 和 `--picture` 会把一张 SVG 写到标准输出。
 
 ## 怎么读这张唱片
 

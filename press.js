@@ -2,7 +2,9 @@
 const $ = id => document.getElementById(id)
 const V = window.Vinyl
 const sample = V.sample()
-const initial = new URLSearchParams(location.search).get('layout')
+const params = new URLSearchParams(location.search)
+const initial = params.get('layout')
+$('adaptive').open=params.get('picture')==='1'
 $(initial==='compare'||initial==='banner'?initial:'square').checked=true
 const layout = () => $('compare').checked ? 'compare' : $('banner').checked ? 'banner' : 'square'
 let autoThrough=true
@@ -24,6 +26,15 @@ const words = {
   paste:['README Markdown','README 代码'], format:['Image','图片格式'],
   placement:['Save the image next to README.md, then paste this snippet into the file.','将下载的图片与 README.md 放在同一目录，再把下方代码粘贴到 README.md。'],
   credit:['Add a credit link','附上工具链接'],copyMarkdown:['Copy Markdown','复制 Markdown'],
+  adaptive:['Light & dark README','README 明暗双图'],
+  pairHelp:['Match the reader’s theme. The light SVG uses your chosen ink, or Lagoon if you chose Nocturne. The dark SVG uses Nocturne.','让图片跟随读者的明暗偏好。浅色图采用选中的配色，选了夜曲蓝时改用潟湖绿。深色图使用夜曲蓝。'],
+  fileBase:['File name without extension','文件名，不含扩展名'],
+  filename:['Start with a letter or number. Use up to 60 letters, digits, internal spaces, hyphens or underscores.','以文字或数字开头，最多 60 个字符。可用文字、数字、连字符、下划线，空格只能放在中间。'],
+  lightSvg:['Save light SVG','下载浅色 SVG'], darkSvg:['Save dark SVG','下载深色 SVG'],
+  zipHelp:['Unzip both SVGs next to README.md. Paste the code below into your README. The ZIP also includes a copy of the code.','把两张 SVG 解压到 README.md 所在目录，再把下方代码粘贴进 README。压缩包里也有这段代码。'],
+  saveZip:['Download ZIP','下载 ZIP'], copyPicture:['Copy Markdown','复制 Markdown'],
+  pictureLabel:['README code for both themes','明暗双图 README 代码'],
+  zipReady:['ZIP download requested','已请求下载压缩包'],
   manual:['Text selected. Copy it with your keyboard or the selection menu.','已选中代码，请用快捷键或长按菜单复制。'],
   monthly:['The bars compare monthly commit totals.','横幅下方的柱形图显示每月的提交总数。'],
   source:['Commit dates','提交日期'], how:['Run this inside a repository. Paste the output below.','在仓库里执行这条命令，把输出粘贴到下方。'],
@@ -57,7 +68,34 @@ function inspect(i) {
   $('day').setAttribute('aria-valuetext',full)
   $('hover').textContent=date+' · '+value
 }
+let picture
+function updatePicture(valid = stats && !loading) {
+  picture = null
+  $('pictureNotice').textContent=''
+  $('baseError').textContent=''
+  $('fileBase').removeAttribute('aria-invalid')
+  $('fileBase').placeholder=valid ? V.name(stats,layout(),'svg').slice(0,-4) : ''
+  if ($('adaptive').open && valid) {
+    try {
+      picture = V.picture(stats,{...options(),base:$('fileBase').value || undefined})
+    } catch (error) {
+      if (error.message!=='filename') throw error
+      $('fileBase').setAttribute('aria-invalid','true')
+      $('baseError').textContent=t('filename')
+    }
+  }
+  for (const side of ['light','dark']) {
+    const button=$(side+'Svg'), preview=button.querySelector('.proof')
+    button.disabled=!picture
+    button.querySelector('small').textContent=picture ? picture[side].file : ''
+    preview.replaceChildren()
+    if (picture) preview.append(document.importNode(new DOMParser().parseFromString(picture[side].svg,'image/svg+xml').documentElement,true))
+  }
+  $('saveZip').disabled=$('copyPicture').disabled=$('pictureText').disabled=!picture
+  $('pictureText').value=picture?.markdown || ''
+}
 function snippet() {
+  updatePicture()
   saveVersion++
   $('copyStatus').textContent=''
   $('markdown').value = stats && !loading && layout()!=='square'
@@ -69,7 +107,10 @@ function controls(valid) {
   $('sourceBadge').textContent = t(valid ? demo()?'sample':'own' : 'error')
   $('sleeve').dataset.invalid=String(!valid)
   $('copyStatus').textContent=''
-  if (!valid) $('markdown').value=''
+  if (!valid) {
+    $('markdown').value=''
+    updatePicture(false)
+  }
 }
 function fail(message) {
   currentError=message
@@ -167,18 +208,31 @@ $('leftYear').onchange=$('rightYear').onchange=()=>draw(true)
 $('through').oninput=()=>{autoThrough=false;draw(true)}
 $('auto').onclick=()=>{autoThrough=true;draw(true)}
 $('format').onchange=$('credit').onchange=snippet
-$('copyMarkdown').onclick=async()=>{
-  const field=$('markdown'), text=field.value
+async function copyFrom(field, status) {
+  const text=field.value
   if (!text || field.disabled) return
   try {
     await navigator.clipboard.writeText(text)
-    if (field.value===text) $('copyStatus').textContent=t('copied')
+    if (field.value===text) status.textContent=t('copied')
   } catch {
     if (field.value!==text) return
     field.focus()
     field.select()
-    $('copyStatus').textContent=t('manual')
+    status.textContent=t('manual')
   }
+}
+$('copyMarkdown').onclick=()=>copyFrom($('markdown'),$('copyStatus'))
+$('copyPicture').onclick=()=>copyFrom($('pictureText'),$('pictureNotice'))
+$('adaptive').ontoggle=$('fileBase').oninput=()=>updatePicture()
+for (const side of ['light','dark']) {
+  $(side+'Svg').onclick=()=>{
+    if (picture) save(new Blob([picture[side].svg],{type:'image/svg+xml;charset=utf-8'}),picture[side].file)
+  }
+}
+$('saveZip').onclick=()=>{
+  if (!picture) return
+  save(V.pictureZip(picture),picture.base+'-picture.zip')
+  $('pictureNotice').textContent=t('zipReady')
 }
 $('dates').oninput=()=>{version++;loading=false;read()}
 $('utc').onchange=()=>{if(!currentError || currentError.startsWith('line ')) read(true)}
@@ -200,6 +254,7 @@ $('restore').onclick=()=>{
   $('dates').value=''
   $('utc').checked=false
   $('title').value='Night shift'
+  $('fileBase').value=''
   chooseInk(inks[0])
   read()
 }

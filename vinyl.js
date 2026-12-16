@@ -168,6 +168,70 @@
     return image+'\n\n'+(options.lang==='zh'?'使用 [Commit Vinyl](https://github.com/technology1521/commit-vinyl) 制作。':
       'Made with [Commit Vinyl](https://github.com/technology1521/commit-vinyl).')
   }
+  // Keep the README and both downloads on the same snapshot. A dark-only
+  // selection still gets a light counterpart, including on a square sleeve.
+  function picture(s, options = {}) {
+    const base = (options.base ?? name(s,options.layout,'svg').slice(0,-4)).normalize('NFC')
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} _-]{0,59}$/u.test(base) || base.endsWith(' ')) throw Error('filename')
+    const light = base+'-light.svg', dark = base+'-dark.svg'
+    const theme = ['cayenne','lagoon','citrus'].includes(options.theme) ? options.theme : 'lagoon'
+    const altText = escape(alt(s,options)).replace(/"/g,'&quot;').replace(/'/g,'&#39;')
+    const markdown = [
+      '<picture>',
+      '  <source media="(prefers-color-scheme: dark)" srcset="./'+encodeURIComponent(dark)+'">',
+      '  <source media="(prefers-color-scheme: light)" srcset="./'+encodeURIComponent(light)+'">',
+      '  <img alt="'+altText+'" src="./'+encodeURIComponent(light)+'">',
+      '</picture>'
+    ].join('\n')
+    return {
+      base, markdown,
+      light:{file:light,theme,svg:render(s,{...options,theme})},
+      dark:{file:dark,theme:'nocturne',svg:render(s,{...options,theme:'nocturne'})}
+    }
+  }
+
+  // Three small UTF-8 files, stored without compression. Fixed DOS timestamp
+  // (1980-01-01) means the same picture produces the same ZIP on every run.
+  function pictureZip(pair) {
+    const entries = [[pair.light.file,pair.light.svg],[pair.dark.file,pair.dark.svg],
+      [pair.base+'-picture.md',pair.markdown+'\n']]
+    const utf8 = new TextEncoder()
+    const local = [], central = []
+    let offset = 0, directorySize = 0
+    for (const [name,content] of entries) {
+      const filename = utf8.encode(name), data = utf8.encode(content)
+      let crc = 0xffffffff
+      for (const byte of data) {
+        crc ^= byte
+        for (let i=0;i<8;i++) crc = (crc>>>1) ^ ((crc&1) ? 0xedb88320 : 0)
+      }
+      const header = new DataView(new ArrayBuffer(30))
+      header.setUint32(0,0x04034b50,true)
+      header.setUint16(4,20,true)
+      header.setUint16(6,0x800,true)
+      header.setUint16(12,33,true)
+      header.setUint32(14,~crc,true)
+      header.setUint32(18,data.length,true)
+      header.setUint32(22,data.length,true)
+      header.setUint16(26,filename.length,true)
+      local.push(header,filename,data)
+      const record = new DataView(new ArrayBuffer(46))
+      record.setUint32(0,0x02014b50,true)
+      record.setUint16(4,20,true)
+      new Uint8Array(record.buffer,6,26).set(new Uint8Array(header.buffer,4))
+      record.setUint32(42,offset,true)
+      central.push(record,filename)
+      offset += header.byteLength+filename.length+data.length
+      directorySize += record.byteLength+filename.length
+    }
+    const end = new DataView(new ArrayBuffer(22))
+    end.setUint32(0,0x06054b50,true)
+    end.setUint16(8,entries.length,true)
+    end.setUint16(10,entries.length,true)
+    end.setUint32(12,directorySize,true)
+    end.setUint32(16,offset,true)
+    return new Blob([...local,...central,end],{type:'application/zip'})
+  }
   function renderDuo(s,options,label,paper,ink,milk,tint,sans) {
     const zh = options.lang==='zh'
     const {width,height,cx,cy,scale} = duo
@@ -348,5 +412,5 @@
     a.push(label(54,1182,'COMMIT VINYL',18),label(1146,1182,options.utc?'UTC   /   '+count+' DAYS':'AUTHOR DATE   /   '+count+' DAYS',18,'end'))
     return a.join('\n')+'\n</svg>\n'
   }
-  return Object.freeze({ dates,summary,compare,render,iso,cleanTitle,sample,themes,LIMIT,frame,dayAt,name,alt,markdown })
+  return Object.freeze({ dates,summary,compare,render,iso,cleanTitle,sample,themes,LIMIT,frame,dayAt,name,alt,markdown,picture,pictureZip })
 })

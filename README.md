@@ -4,7 +4,29 @@
 
 **Turn a year of Git commits into a record sleeve or a GitHub profile banner.** Paste one date per commit. Save a local SVG or print a PNG. Works offline.
 
-![Night shift · 2026 Git record with 954 commits, 261 active days, longest streak of 15 days, peak of 11 commits on 2026-07-14.](./banner.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./banner.svg">
+  <img alt="Night shift · 2026 Git record with 954 commits, 261 active days, longest streak of 15 days, peak of 11 commits on 2026-07-14." src="./banner.svg">
+</picture>
+
+## Match your reader’s light or dark theme
+
+The banner above shows the same sample dates in [light](./banner.svg) and [dark](./banner-dark.svg) inks. A reader without theme support gets the light image.
+
+1. [Open Light & dark README](https://technology1521.github.io/commit-vinyl/?layout=banner&picture=1#en). Paste your dates and pick a square, banner or two-year comparison. Choose an ink for the light image. The dark image uses Nocturne. Selecting Nocturne sets the light image to Lagoon.
+2. Leave the file name empty for automatic naming or enter a stem like `profile`. **Download ZIP** saves both SVGs and a Markdown file in one download. Each preview also saves its own SVG.
+3. Extract both SVGs next to `README.md`. Click **Copy Markdown** in the theme panel and paste the `<picture>` block with blank lines around it. Commit the two images and the edited README. The snippet uses relative paths and includes the stats as alt text. If you rename or move the images, update both `srcset` paths and the fallback `src`.
+
+Use 1–60 letters, digits, internal spaces, hyphens or underscores. Start with a letter or digit. Omit the extension. The name `profile` produces `profile-light.svg` and `profile-dark.svg`.
+
+With Node.js 22+ in a Git clone of this project, try real author dates from the first five commits. The resulting record has five commits on two active days. To include newer commits, remove the revision from the Git command.
+
+```sh
+git log 8b9dde41ba --format=%aI | node cli.cjs --banner --title "First pressing" --picture profile
+```
+
+The CLI writes two new SVGs and prints the snippet. You can include an existing directory in the stem, such as `--picture ../my-project/profile`. Place the README beside the images. Existing files are preserved. Use `--picture` or `--out` separately.
 
 ## Add a record to your README
 
@@ -17,6 +39,8 @@ The image is a snapshot. To refresh it, replace the image and update the alt tex
 [Watch the 12-second demo and try four dates across two time zones](https://technology1521.github.io/notes/year-in-git/) to see why a January 1 commit can appear on last year's record.
 
 ## Compare two years on one card
+
+[Walk through a January–September comparison](https://technology1521.github.io/notes/compare-git-years/) with two sets of dates and a shared cutoff.
 
 [Open Compare](https://technology1521.github.io/commit-vinyl/?layout=compare#en) or choose **Compare** in the offline editor. Pick two distinct years from the data. Enter an inclusive month and day such as `09-30`, or `12-31` for full years. **Auto** uses the earlier month and day of the two last recorded commits. Set your own cutoff if you know the actual history window.
 
@@ -58,7 +82,7 @@ git -C ../your-repo log --format=%aI | node cli.cjs --title "Side projects" --th
 node --test test.cjs
 ```
 
-Use `--compare` for side A and `--year` for side B. Omit `--through` for Auto. For a single year, use `--banner` for a 3:1 SVG or omit it for a square sleeve. The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit `--out` to stream SVG to stdout. The file option only creates a new file.
+Use `--compare` for side A and `--year` for side B. Omit `--through` for Auto. For a single year, use `--banner` for a 3:1 SVG or omit it for a square sleeve. The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit both `--out` and `--picture` to stream a single SVG to stdout.
 
 ## Read the grooves
 

@@ -36,7 +36,7 @@ textarea::placeholder{color:#8a837a}
 #message{color:#a63718;font-weight:600;margin-top:6px;overflow-wrap:anywhere}
 .choices{display:grid;grid-template-columns:1fr 102px;gap:14px;margin:18px 0}
 label,legend{font-size:14px;font-weight:600;min-width:0}
-.choices input,#through,select{font:inherit;font-size:16px;font-weight:500;display:block;min-width:0;width:100%;margin-top:6px;padding:0 10px;color:var(--ink);background:#fffdf8;border:1px solid var(--rule);border-radius:4px;height:42px}
+.choices input,#through,#fileBase,select{font:inherit;font-size:16px;font-weight:500;display:block;min-width:0;width:100%;margin-top:6px;padding:0 10px;color:var(--ink);background:#fffdf8;border:1px solid var(--rule);border-radius:4px;height:42px}
 fieldset{margin:0;padding:0;border:none;display:flex;gap:6px;min-width:0}
 legend{float:left;padding:5px 11px 0 0}
 #inks{gap:12px}
@@ -65,7 +65,25 @@ input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:0}
 .extension select{margin:0;width:80px;height:35px;font:600 14px var(--mono)}
 #readme p{font-size:14px;color:var(--hint)}
 #placement{margin:6px 0 10px}
-#markdown{min-height:7.8em;padding:10px 12px;border:1px solid var(--rule);background:#fffdf8;border-radius:5px;overflow-wrap:anywhere;margin-bottom:10px}
+#markdown,#pictureText{min-height:7.8em;padding:10px 12px;border:1px solid var(--rule);background:#fffdf8;border-radius:5px;overflow-wrap:anywhere;margin-bottom:10px}
+#adaptive{margin-top:12px;border:1px solid var(--rule);border-radius:6px;background:#fffdf8;overflow-wrap:anywhere}
+#adaptive summary{padding:13px 14px;font-size:15px}
+#adaptive summary small{float:right;font-size:11px;line-height:21px}
+#adaptive[open]{padding:0 14px 14px}
+#adaptive[open] summary{margin-inline:-14px;border-bottom:1px solid var(--rule)}
+.baseName,.markup{display:block;margin-top:12px}
+#baseError:not(:empty){color:#a63718;font-weight:600}
+.proofs,.pairActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.proofs button{display:grid;align-content:start;gap:7px;padding:0 0 10px;border:1px solid var(--rule);border-radius:5px;overflow:hidden}
+.proofs button:hover:not(:disabled){border-color:var(--ink)}
+.proofs button>*{min-width:0}
+.proofs small{font-size:11px;padding-inline:5px;overflow-wrap:anywhere}
+.proof svg{display:block;width:100%;height:auto}
+.pairActions button{border:1px solid var(--ink);border-radius:5px;padding:10px 5px}
+#saveZip{background:var(--ink);color:var(--paper)}
+#saveZip:hover:not(:disabled){background:#a43b1c}
+#pictureText{margin:5px 0 0;font-size:13px}
+#pictureNotice:empty,#baseError:empty{margin:0}
 #copyMarkdown{padding:8px 12px;border:1px solid currentColor;border-radius:5px}
 #copyStatus:not(:empty){margin-top:8px}
 #sleeve[data-layout=banner]{aspect-ratio:3}

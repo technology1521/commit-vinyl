@@ -5,12 +5,17 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const path=require('node:path')
 const {pathToFileURL}=require('node:url')
+const V=require('./vinyl.js')
 
 async function check() {
   const url=pathToFileURL(path.resolve(process.argv[2]||path.join(__dirname,'index.html'))).href
   const browser=await chromium.launch({channel:process.env.VINYL_BROWSER||undefined})
   try {
     const context=await browser.newContext({offline:true,acceptDownloads:true,locale:'en-US'})
+    await context.addInitScript(()=>{
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.copiedText=value}}})
+      document.execCommand=()=>false
+    })
     const errors=[]
     context.on('request',r=>{if(/^https?:/.test(r.url())) errors.push(r.url())})
     const page=await context.newPage()
@@ -137,7 +142,52 @@ async function check() {
     await el('banner').check()
     assert.ok(await el('svg').isEnabled())
     assert.equal(await el('year').inputValue(),'2025')
+    await page.goto(url+'?layout=banner&picture=1#en')
+    const title='Echo "Side A" & <Live>'
+    const dates='2024-12-31T23:40:00-01:00\n2025-03-01,3'
+    await el('dates').fill(dates)
+    await el('title').fill(title)
+    await el('fileBase').fill('年表 A')
+    const settings={layout:'banner',title,theme:'cayenne',base:'年表 A'}
+    const expected=V.picture(V.summary(2025,V.dates(dates).get(2025)),settings)
+    assert.equal(await el('pictureText').inputValue(),expected.markdown)
+    await el('credit').check()
+    await el('copyPicture').click()
+    assert.equal(await page.evaluate(()=>window.copiedText),expected.markdown)
+    const zip=await download('saveZip','年表 A-picture.zip')
+    const actual=Buffer.from(await V.pictureZip(expected).arrayBuffer())
+    assert.deepEqual(zip,actual)
+    assert.equal((await download('lightSvg','年表 A-light.svg')).toString(),expected.light.svg)
+    assert.equal((await download('darkSvg','年表 A-dark.svg')).toString(),expected.dark.svg)
+    await el('fileBase').fill('not.svg')
+    assert.equal(await el('pictureText').inputValue(),'')
+    assert.equal(await el('fileBase').getAttribute('aria-invalid'),'true')
+    assert.ok(await el('svg').isEnabled())
+    for(const id of ['copyPicture','saveZip','darkSvg','lightSvg']) assert.ok(await el(id).isDisabled())
+    await el('fileBase').fill('')
+    await el('square').check()
+    assert.match(await el('pictureText').inputValue(),/commit-vinyl-2025-dark\.svg/)
+    await el('compare').check()
+    await el('through').fill('02-29')
+    assert.equal(await el('pictureText').inputValue(),'')
+    assert.ok(await el('saveZip').isDisabled())
+    await el('through').fill('03-01')
+    await el('language').click()
+    assert.match(await el('pictureText').inputValue(),/commit-vinyl-2024-vs-2025-through-03-01-light\.svg/)
+    assert.match(await el('pictureText').inputValue(),/年度对照/)
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}))
+    await el('copyPicture').click()
+    assert.equal(await el('pictureText').evaluate(f=>f.value.slice(f.selectionStart,f.selectionEnd)),await el('pictureText').inputValue())
+    await el('fileBase').fill('峰'.repeat(60))
+    for (const width of [320,390,800,1440]) {
+      await page.setViewportSize({width,height:900})
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
+    }
+    await el('dates').fill('invalid')
+    assert.ok(await el('saveZip').isDisabled())
+    assert.equal(await el('pictureText').inputValue(),'')
     assert.deepEqual(errors,[])
+    console.log('PASS paired SVGs, ZIP, automatic names, invalid input and simulated clipboard')
     console.log('PASS offline sleeve, banner, comparison, dates, Markdown, localization, keyboard, fallback selection and actual downloads')
   } finally {
     await browser.close()
