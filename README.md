@@ -1,6 +1,6 @@
 # Commit Vinyl
 
-**[Make a record](https://technology1521.github.io/commit-vinyl/)** · [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT](LICENSE)
+**[Make a record](https://technology1521.github.io/commit-vinyl/)** · [简体中文](README.zh-CN.md) · [Offline HTML](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [Download ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
 **Turn a year of Git commits into a record sleeve.** Print a 2400 × 2400 PNG for your year in review or keep the SVG in your README. All you need is one date per commit. Works offline.
 

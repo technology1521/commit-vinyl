@@ -1,6 +1,6 @@
 # Commit Vinyl · 把一年刻成唱片
 
-**[在线做唱片](https://technology1521.github.io/commit-vinyl/)** · [English](README.md) · [下载 ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT 许可](LICENSE)
+**[在线做唱片](https://technology1521.github.io/commit-vinyl/)** · [English](README.md) · [下载单文件](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [下载 ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT 许可](LICENSE)
 
 **把一年的 Git 提交变成黑胶唱片封面。** 只需要每次提交的日期。导出 2400 × 2400 的 PNG 做年终总结，也可以把 SVG 放进仓库的 README。
 
