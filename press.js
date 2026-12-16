@@ -2,16 +2,25 @@
 const $ = id => document.getElementById(id)
 const V = window.Vinyl
 const sample = V.sample()
-$('banner').checked = new URLSearchParams(location.search).get('layout')==='banner'
-$('square').checked = !$('banner').checked
-const layout = () => $('banner').checked ? 'banner' : 'square'
+const initial = new URLSearchParams(location.search).get('layout')
+$(initial==='compare'||initial==='banner'?initial:'square').checked=true
+const layout = () => $('compare').checked ? 'compare' : $('banner').checked ? 'banner' : 'square'
+let autoThrough=true
 const options = () => ({title:$('title').value,theme,lang:zh?'zh':'en',utc:$('utc').checked,demo:demo(),layout:layout()})
 let zh = location.hash === '#zh' || (location.hash !== '#en' && navigator.language.startsWith('zh'))
 let theme = 'cayenne', years, stats, art, version=0, saveVersion=0, loading=false, currentError=''
 const words = {
   stamp:['OFFLINE RECORD PRESS','本地唱片工坊'],
-  lede:['Turn a year of Git history into a record sleeve or a banner for your GitHub profile.','把一年的 Git 提交刻成唱片，做成方形封面或 GitHub 主页横幅。'],
+  lede:['Press a year of Git activity or compare two years on a pair of records for your GitHub profile.','把 Git 提交刻成唱片，或做一张双唱片对照图，放在 GitHub 主页。'],
   layout:['Layout','版式'], square:['Square sleeve','方形封面'], banner:['README banner','README 横幅'],
+  daily:['Daily totals also work, e.g. 2025-03-01,7','也可输入每日汇总，例如 2025-03-01,7'],
+  compare:['Compare','年度对照'], leftYear:['Side A','A 面年份'], rightYear:['Side B','B 面年份'],
+  through:['Through','截止日'], auto:['Auto','自动'],
+  pair:['Add dates from two different years to compare.','输入两个不同年份的日期即可对照。'],
+  cutoff:['Use MM-DD and a date valid in both years.','请输入两年均有的月日，格式为 MM-DD。'],
+  inferred:['Using the earlier of the two last activity dates. Edit MM-DD or enter 12-31 for full years.','默认取两年最后一次提交中较早的月日。可改为其他月日，12-31 表示全年。'],
+  chosen:['Both sides include the cutoff. Auto uses the earlier last activity date.','两年均包含截止日。点“自动”恢复为两年最后一次提交中较早的月日。'],
+  comparison:['Both records start at January 1 and use the same daily peak for scale. Drag the slider to inspect both years on the same calendar date. A dash marks a missing leap day. Each year includes its actual days through the cutoff. Changes at the bottom are B minus A.','两张唱片从 1 月 1 日开始，刻纹共用两年同期的单日峰值刻度。拖动滑块可查看同一天的两年数据，平年在 2 月 29 日显示横线。每年统计实际天数，底栏显示 B 面减 A 面。'],
   paste:['README Markdown','README 代码'], format:['Image','图片格式'],
   placement:['Save the image next to README.md, then paste this snippet into the file.','将下载的图片与 README.md 放在同一目录，再把下方代码粘贴到 README.md。'],
   credit:['Add a credit link','附上工具链接'],copyMarkdown:['Copy Markdown','复制 Markdown'],
@@ -37,24 +46,26 @@ const demo = () => $('dates').value.length === 0
 const inks = Array.from(document.querySelectorAll('[data-ink]'))
 function inspect(i) {
   if (!stats) return
-  const date=V.iso(stats.year,i)
-  const n=stats.days[i]
-  const unit = zh ? ' 次提交' : n===1 ? ' commit' : ' commits'
+  const pair=stats.sides
+  const date=pair?stats.dates[i]:V.iso(stats.year,i)
+  const count=n=>n+(zh?' 次提交':n===1?' commit':' commits')
+  const value=pair ? pair.map((s,j)=>(j?'B ':'A ')+(s.dial[i]??'—')).join(' · ') : count(stats.days[i])
+  const full=pair ? pair.map(s=>s.dial[i]===null ? s.year+(zh?' 无闰日':' has no leap day') : s.year+'-'+date+' · '+count(s.dial[i])).join(' / ') : date+' · '+value
   $('spot').textContent=date
-  $('hits').textContent=n+unit
+  $('hits').textContent=value
   $('day').value=i
-  $('day').setAttribute('aria-valuetext',date+' · '+n+unit)
-  $('hover').textContent=date+' · '+n+unit
+  $('day').setAttribute('aria-valuetext',full)
+  $('hover').textContent=date+' · '+value
 }
 function snippet() {
   saveVersion++
   $('copyStatus').textContent=''
-  $('markdown').value = stats && !loading && layout()==='banner'
+  $('markdown').value = stats && !loading && layout()!=='square'
     ? V.markdown(stats,{...options(),format:$('format').value,credit:$('credit').checked}) : ''
   $('markdown').rows = $('credit').checked ? 6 : 4
 }
 function controls(valid) {
-  for (const id of ['svg','png','day','year','markdown','copyMarkdown','credit','format','square','banner']) $(id).disabled=!valid
+  for (const id of ['svg','png','day','year','markdown','copyMarkdown','credit','format','square','banner','compare','leftYear','rightYear','through','auto']) $(id).disabled=!valid
   $('sourceBadge').textContent = t(valid ? demo()?'sample':'own' : 'error')
   $('sleeve').dataset.invalid=String(!valid)
   $('copyStatus').textContent=''
@@ -65,37 +76,72 @@ function fail(message) {
   stats=art=years=null
   controls(false)
   $('year').replaceChildren()
+  $('leftYear').replaceChildren()
+  $('rightYear').replaceChildren()
+  $('pairNote').textContent=''
   $('spot').textContent=$('hits').textContent='—'
   $('hover').hidden=true
   $('message').textContent=message.startsWith('line ') ?
-    (zh?'第 '+message.slice(5)+' 行有误，请每行只放一个 ISO 日期。':'Check line '+message.slice(5)+'. Use one ISO date per line.') : t(message)
+    (zh?'第 '+message.slice(5)+' 行有误，请每行填写 ISO 日期或日期,次数。':'Check line '+message.slice(5)+'. Use a date or YYYY-MM-DD,count.') : t(message)
 }
 function draw(resetDay=false) {
   if (!years || loading) return
   const year=Number($('year').value)
-  stats=V.summary(year,years.get(year))
   const settings=options()
+  const pair=settings.layout==='compare'
   const {width,height}=V.frame(settings.layout)
-  art=V.render(stats,settings)
-  $('sleeve').dataset.layout=settings.layout
-  $('readme').hidden=settings.layout!=='banner'
   $('pixels').textContent=(width*2)+' × '+(height*2)
+  $('pairControls').hidden=!pair
+  $('singleYear').hidden=pair
+  $('readme').hidden=settings.layout==='square'
+  $('sleeve').dataset.layout=settings.layout
   $('hover').hidden=true
-  $('explain').textContent=t('explain')+($('readme').hidden?'':' '+t('monthly'))
+  $('explain').textContent=pair?t('comparison'):t('explain')+($('readme').hidden?'':' '+t('monthly'))
+  controls(true)
+  if (pair) {
+    try {
+      stats=V.compare(years,Number($('leftYear').value),Number($('rightYear').value),autoThrough?undefined:$('through').value)
+    } catch (error) {
+      stats=art=null
+      if (error.message!=='cutoff' && error.message!=='pair') throw error
+      if (years.size<2) $('through').value=''
+      $('pairNote').textContent=t(error.message)
+      $('pairNote').dataset.error='true'
+      $('sleeve').replaceChildren()
+      $('sleeve').removeAttribute('aria-label')
+      $('through').setAttribute('aria-invalid',String(error.message==='cutoff'))
+      $('spot').textContent=$('hits').textContent='—'
+      for(const id of ['day','png','svg','copyMarkdown','markdown','credit','format']) $(id).disabled=true
+      for(const id of ['through','auto']) $(id).disabled=years.size<2
+      snippet()
+      return
+    }
+    $('through').value=stats.through
+    $('through').removeAttribute('aria-invalid')
+    $('pairNote').textContent=t(autoThrough?'inferred':'chosen')
+    $('pairNote').dataset.error='false'
+  } else stats=V.summary(year,years.get(year))
+  art=V.render(stats,settings)
   $('sleeve').replaceChildren(document.importNode(new DOMParser().parseFromString(art,'image/svg+xml').documentElement,true))
   $('sleeve').setAttribute('aria-label',V.alt(stats,settings))
   snippet()
-  $('day').max=stats.days.length-1
+  $('day').max=(pair?stats.dates:stats.days).length-1
   inspect(resetDay ? stats.peakDay : Number($('day').value))
-  controls(true)
 }
 function read(keepYear=false) {
   const prev=Number($('year').value)
   if (loading) return
   try { years=V.dates(demo()?sample:$('dates').value,$('utc').checked) }
   catch (err) { fail(err.message); return }
-  $('year').replaceChildren(...Array.from(years.keys()).sort((a,b)=>b-a).map(y=>new Option(y,y)))
+  const list=Array.from(years.keys()).sort((a,b)=>b-a)
+  const oldLeft=Number($('leftYear').value), oldRight=Number($('rightYear').value)
+  for (const id of ['year','leftYear','rightYear']) $(id).replaceChildren(...list.map(y=>new Option(y,y)))
   if (keepYear && years.has(prev)) $('year').value=prev
+  const b=keepYear&&years.has(oldRight)?oldRight:list[0]
+  const a=keepYear&&years.has(oldLeft)&&oldLeft!==b ? oldLeft : list.find(y=>y!==b)
+  $('rightYear').value=b
+  $('leftYear').value=a??''
+  if (!keepYear) autoThrough=true
   currentError=''
   $('message').textContent=''
   draw(true)
@@ -116,7 +162,10 @@ function language() {
   else draw()
 }
 $('language').onclick=()=>{zh=!zh;language()}
-$('square').onchange=$('banner').onchange=()=>draw()
+$('square').onchange=$('banner').onchange=$('compare').onchange=()=>draw(true)
+$('leftYear').onchange=$('rightYear').onchange=()=>draw(true)
+$('through').oninput=()=>{autoThrough=false;draw(true)}
+$('auto').onclick=()=>{autoThrough=true;draw(true)}
 $('format').onchange=$('credit').onchange=snippet
 $('copyMarkdown').onclick=async()=>{
   const field=$('markdown'), text=field.value
@@ -139,8 +188,8 @@ $('day').oninput=()=>inspect(Number($('day').value))
 $('stage').onpointermove=e=>{
   if (!stats || loading || e.pointerType==='touch') return
   const r=$('stage').getBoundingClientRect()
-  const day=V.dayAt(layout(),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,stats.days.length)
-  if (day<0) { $('hover').hidden=true; return }
+  const day=V.dayAt(layout(),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,stats.slots||stats.days.length)
+  if (day<0 || (stats.sides&&day>=stats.dates.length)) { $('hover').hidden=true; return }
   inspect(day)
   $('hover').hidden=false
 }
@@ -207,18 +256,18 @@ function save(blob,name) {
 }
 const svgBlob=()=>new Blob([art],{type:'image/svg+xml;charset=utf-8'})
 function savedFormat(format) {
-  if (layout()!=='banner') return
+  if (layout()==='square') return
   $('format').value=format
   snippet()
 }
 $('svg').onclick=()=>{
-  save(svgBlob(),V.name(stats.year,layout(),'svg'))
+  save(svgBlob(),V.name(stats,layout(),'svg'))
   savedFormat('svg')
 }
 $('png').onclick=async()=>{
   const image=new Image()
   const svg=URL.createObjectURL(svgBlob())
-  const name=V.name(stats.year,layout(),'png')
+  const name=V.name(stats,layout(),'png')
   const {width,height}=V.frame(layout())
   const request=++saveVersion
   try {

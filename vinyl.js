@@ -1,4 +1,4 @@
-/* One input line per commit. Shared by the browser, CLI and tests. */
+/* One ISO date per commit or YYYY-MM-DD,count. Shared by browser, CLI and tests. */
 (function (root, make) {
   'use strict'
   const vinyl = make()
@@ -22,8 +22,11 @@
     let line = 0
     for (const row of source.split(/\r\n?|\n/)) {
       line++
-      const value = row.trim()
-      if (!value) continue
+      const input = row.trim()
+      if (!input) continue
+      const daily = /^(\d{4}-\d\d-\d\d),([1-9]\d{0,9})$/.exec(input)
+      const value = daily ? daily[1] : input
+      const count = daily ? Number(daily[2]) : 1
       if (!datePattern.test(value)) throw Error('line ' + line)
       const date = new Date(value.slice(0, 10) + 'T00:00:00Z')
       if (!Number.isFinite(+date) || date.toISOString().slice(0,10) !== value.slice(0,10)) throw Error('line ' + line)
@@ -31,7 +34,10 @@
       const year = day.getUTCFullYear()
       if (year < 1000 || year > 9999 || !Number.isFinite(year)) throw Error('line ' + line)
       if (!years.has(year)) years.set(year, new Uint32Array((Date.UTC(year+1,0)-Date.UTC(year,0))/DAY))
-      years.get(year)[Math.floor((day-Date.UTC(year,0))/DAY)]++
+      const totals = years.get(year)
+      const index = Math.floor((day-Date.UTC(year,0))/DAY)
+      if (count > 0xffffffff - totals[index]) throw Error('line ' + line)
+      totals[index] += count
     }
     if (!years.size) throw Error('empty')
     return years
@@ -50,6 +56,38 @@
   }
   function iso(year, day) {
     return new Date(Date.UTC(year,0,1+day)).toISOString().slice(0,10)
+  }
+  // Use the same inclusive calendar date. A leap year really has one more
+  // day after February. Keep that day and report each actual denominator.
+  function compare(years, left, right, through) {
+    if (left===right || !years.has(left) || !years.has(right)) throw Error('pair')
+    const pair = [left,right]
+    const sharedLeap = pair.every(year=>years.get(year).length===366)
+    if (through===undefined) {
+      through = pair.map(year=>iso(year,years.get(year).findLastIndex(n=>n>0)).slice(5)).sort()[0]
+      if (through==='02-29' && !sharedLeap) through='02-28'
+    }
+    if (typeof through!=='string' || !/^\d\d-\d\d$/.test(through)) throw Error('cutoff')
+    const [month,day] = through.split('-').map(Number)
+    const sides = pair.map(year=>{
+      const end = (Date.UTC(year,month-1,day)-Date.UTC(year,0))/DAY
+      if (end<0 || end>=years.get(year).length || iso(year,end).slice(5)!==through) throw Error('cutoff')
+      return summary(year,years.get(year).slice(0,end+1))
+    })
+    // Both needles point at the same MM-DD. A missing leap day is a gap,
+    // never a zero or a shifted March 1. Dates after the cutoff are absent.
+    const dialYear = pair.some(year=>years.get(year).length===366) ? 2000 : 2001
+    const slots = dialYear===2000 ? 366 : 365
+    const length = (Date.UTC(dialYear,month-1,day)-Date.UTC(dialYear,0))/DAY+1
+    const dates = Array.from({length},(_,i)=>iso(dialYear,i).slice(5))
+    for (const side of sides) {
+      const gap = slots===366 && years.get(side.year).length===365
+      side.dial = dates.map((_,i)=>gap && i===59 ? null : side.days[i-(gap&&i>59?1:0)])
+    }
+    const peak = Math.max(...sides.map(s=>s.peak))
+    const peakDay = peak ? sides.find(s=>s.peak===peak).dial.indexOf(peak) : 0
+    const changes = ['total','active','best'].map(key=>sides[1][key]-sides[0][key])
+    return {sides,dates,slots,through,peak,peakDay,changes}
   }
   function sample() {
     let seed = 24681357
@@ -86,20 +124,33 @@
   const point = (turn, r) => xy(turn, r).join(' ')
   const sleeve = Object.freeze({width:1200,height:1200,cx:600,cy:603,scale:1})
   const banner = Object.freeze({width:1440,height:480,cx:246,cy:240,scale:.54})
-  const frame = layout => layout==='banner' ? banner : sleeve
+  const duo = Object.freeze({width:1440,height:820,cx:365,cy:340,scale:.55})
+  const frame = layout => layout==='compare' ? duo : layout==='banner' ? banner : sleeve
   function dayAt(layout, u, v, count) {
     const {width,height,cx,cy,scale} = frame(layout)
-    const x = (u*width-cx)/scale, y = (v*height-cy)/scale
+    const center = layout==='compare' && u>.5 ? width-cx : cx
+    const x = (u*width-center)/scale, y = (v*height-cy)/scale
     const radius = Math.hypot(x,y)
     if (radius<126 || radius>420) return -1
     const turn = (Math.atan2(y,x)/(2*Math.PI)+1.25)%1
     return Math.floor(turn*count)
   }
-  function name(year, layout, format) {
-    return 'commit-vinyl-'+year+(layout==='banner'?'-banner':'')+(format==='png'?'.png':'.svg')
+  function name(value, layout, format) {
+    const extension = format==='png'?'.png':'.svg'
+    if (value.sides) return 'commit-vinyl-'+value.sides.map(s=>s.year).join('-vs-')+'-through-'+value.through+extension
+    const year = typeof value==='object'?value.year:value
+    return 'commit-vinyl-'+year+(layout==='banner'?'-banner':'')+extension
   }
   const plural = (n,unit) => n+' '+unit+(n===1?'':'s')
   function alt(s, options = {}) {
+    if (s.sides) {
+      const zh=options.lang==='zh'
+      const rows=s.sides.map(side=>zh ?
+        side.year+' 年共 '+side.days.length+' 天，'+side.total+' 次提交，活跃 '+side.active+' 天，最长连续 '+side.best+' 天' :
+        side.year+' ('+plural(side.days.length,'day')+'), '+plural(side.total,'commit')+', '+plural(side.active,'active day')+', longest streak of '+plural(side.best,'day'))
+      return cleanTitle(options.title)+(zh?' · Git 年度对照，01-01 至 ':' · Git comparison, 01-01 through ')+s.through+
+        (zh?'。':'. ')+rows.join(zh?'。':'. ')+(zh?'。':'.')
+    }
     const {year,total,active,best,peak,peakDay} = s
     const title = cleanTitle(options.title)
     const peakDate = iso(year, peakDay)
@@ -112,10 +163,73 @@
   }
   function markdown(s, options = {}) {
     const description = escape(alt(s,options)).replace(/[\\[\]*_~|!`]/g,c=>'\\'+c)
-    const image = '!['+description+'](./'+name(s.year,'banner',options.format)+')'
+    const image = '!['+description+'](./'+name(s,'banner',options.format)+')'
     if (!options.credit) return image
     return image+'\n\n'+(options.lang==='zh'?'使用 [Commit Vinyl](https://github.com/technology1521/commit-vinyl) 制作。':
       'Made with [Commit Vinyl](https://github.com/technology1521/commit-vinyl).')
+  }
+  function renderDuo(s,options,label,paper,ink,milk,tint,sans) {
+    const zh = options.lang==='zh'
+    const {width,height,cx,cy,scale} = duo
+    const title=cleanTitle(options.title)
+    const letters=Array.from(title).reduce((w,c)=>w+(/[a-z0-9 .]/.test(c) && c!=='m' && c!=='w' ? .72 : 1.1),0)
+    const source=options.demo?(zh?'示例数据':'SAMPLE')+(options.utc?' / UTC':''):(options.utc?'UTC':zh?'作者当地日期':'AUTHOR DATE')
+    const description=zh?'两张唱片按相同月日对齐，共用每日提交量刻度。底栏为右侧减左侧。':
+      'Two records share a calendar and daily count scale. The bottom row shows the right year minus the left.'
+    const a=[
+      '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'" role="img">',
+      '<title>'+escape(alt(s,options))+'</title>',
+      '<desc>'+description+'</desc>',
+      '<rect width="1440" height="820" fill="'+paper+'"/>',
+      label(43,73,title,Math.min(65,Math.floor(740/letters)),'start',ink,800,sans,'letter-spacing="-1"'),
+      label(1392,68,source+'   /   01-01 — '+s.through,30,'end'),
+      '<path d="M45 97H1395 M720 117V695 M45 584H1395" fill="none" stroke="'+ink+'" stroke-width="2"/>'
+    ]
+    const entries=zh?['提交','活跃天数','最长连续天数']:['COMMITS','ACTIVE DAYS','BEST STREAK']
+    for (const [k,side] of s.sides.entries()) {
+      const center=k?width-cx:cx
+      const accent=k?tint:paper
+      const sideName=(k?'B':'A')+(zh?' 面':'')
+      a.push('<g transform="translate('+center+' '+cy+') scale('+scale+')">',
+        '<circle r="401" fill="'+ink+'"/>')
+      for(let r=154;r<388;r+=9) a.push('<circle r="'+r+'" fill="none" stroke="'+milk+'" stroke-opacity=".145" stroke-width="1.8"/>')
+      for (let i=0;i<s.slots;i++) {
+        const t=(i+.5)/s.slots, n=side.dial[i]
+        if (n) {
+          const end=162+202*Math.sqrt(n/s.peak)
+          a.push('<path d="M'+point(t,162)+'L'+point(t,end)+'" stroke="'+(n===s.peak?accent:milk)+'" stroke-width="3" stroke-linecap="round"/>')
+        }
+        if (n!=null) a.push('<path d="M'+point(t,375)+'L'+point(t,n?391:383)+'" stroke="'+(n?accent:milk)+'" stroke-opacity="'+(n?1:.45)+'" stroke-width="2.4"/>')
+      }
+      for (let i=0;i<12;i++) {
+        const year = s.slots===366?2000:2001
+        const t=(Date.UTC(year,i)-Date.UTC(year,0))/DAY/s.slots
+        a.push('<path d="M'+point(t,370)+'L'+point(t,402)+'" stroke="'+milk+'" stroke-width="3"/>')
+      }
+      if (s.dates.length<s.slots) {
+        const t=s.dates.length/s.slots
+        a.push('<path d="M'+point(t,159)+'L'+point(t,400)+'" stroke="'+accent+'" stroke-width="4"/>')
+      }
+      a.push('<circle r="143" fill="'+accent+'"/><circle r="133" fill="none" stroke="'+ink+'" stroke-width="2"/>',
+        label(0,-71,zh?sideName:'SIDE '+sideName,27,'middle'),
+        label(0,0,side.year,72,'middle',ink,800,sans,'letter-spacing="-3"'),
+        '<circle cy="31" r="12" fill="'+ink+'"/><circle cy="31" r="5" fill="'+milk+'"/>',
+        label(0,87,side.days.length+(zh?' 天':' DAYS'),28,'middle'),'</g>')
+      for(const [i,n] of [side.total,side.active,side.best].entries()) {
+        const x=center+(i-1)*213
+        a.push(label(x,622,entries[i],23,'middle'),
+          label(x,685,n,Math.min(60,Math.floor(193/(.62*String(n).length))),'middle',ink,800,sans))
+      }
+    }
+    a.push('<rect x="0" y="716" width="1440" height="104" fill="'+ink+'"/>',
+      label(47,782,s.sides[1].year+' − '+s.sides[0].year,36,'start',milk))
+    for (const [i,n] of s.changes.entries()) {
+      const signed=(n>0?'+':'')+String(n)
+      const x=605+i*340
+      a.push(label(x-8,782,signed,Math.min(40,Math.floor(218/(.62*signed.length))),'end',milk,800,sans),
+        label(x+7,779,entries[i],21,'start',milk))
+    }
+    return a.join('\n')+'\n</svg>\n'
   }
   function render(s, options = {}) {
     const { year, days, peak, active, best, total, peakDay } = s
@@ -127,6 +241,7 @@
     function label(x,y,t,size,anchor='start',color=ink,bold=600,face=mono,more='') {
       return '<text x="'+x+'" y="'+y+'" font-family="'+face+'" font-size="'+size+'" font-weight="'+bold+'" text-anchor="'+anchor+'" fill="'+color+'" '+more+'>'+escape(t)+'</text>'
     }
+    if (s.sides) return renderDuo(s,options,label,paper,ink,milk,tint,sans)
     const wide = options.layout==='banner'
     const {width,height,cx,cy,scale} = frame(options.layout)
     const headline = wide ? alt(s,options) : title+' / '+year+' / '+plural(total,'commit')
@@ -227,10 +342,11 @@
     const entries=zh?['总提交','活跃天数','最长连续天数','峰值日 / 次数']:['COMMITS','ACTIVE DAYS','LONGEST STREAK','PEAK DAY / COUNT']
     const values=[total,active,best,iso(year,peakDay).slice(5)+' / '+peak]
     for (const [i,x] of [54,300,555,843].entries()) {
-      a.push(label(x,1074,entries[i],19),label(x,1133,values[i],48,'start',ink,800,sans))
+      const size=Math.min(48,Math.floor((i===3?296:229)/(.57*String(values[i]).length)))
+      a.push(label(x,1074,entries[i],19),label(x,1133,values[i],size,'start',ink,800,sans))
     }
     a.push(label(54,1182,'COMMIT VINYL',18),label(1146,1182,options.utc?'UTC   /   '+count+' DAYS':'AUTHOR DATE   /   '+count+' DAYS',18,'end'))
     return a.join('\n')+'\n</svg>\n'
   }
-  return Object.freeze({ dates,summary,render,iso,cleanTitle,sample,themes,LIMIT,frame,dayAt,name,alt,markdown })
+  return Object.freeze({ dates,summary,compare,render,iso,cleanTitle,sample,themes,LIMIT,frame,dayAt,name,alt,markdown })
 })

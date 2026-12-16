@@ -16,6 +16,26 @@ The image is a snapshot. To refresh it, replace the image and update the alt tex
 
 [Watch the 12-second demo and try four dates across two time zones](https://technology1521.github.io/notes/year-in-git/) to see why a January 1 commit can appear on last year's record.
 
+## Compare two years on one card
+
+[Open Compare](https://technology1521.github.io/commit-vinyl/?layout=compare#en) or choose **Compare** in the offline editor. Pick two distinct years from the data. Enter an inclusive month and day such as `09-30`, or `12-31` for full years. **Auto** uses the earlier month and day of the two last recorded commits. Set your own cutoff if you know the actual history window.
+
+![After hours · Git comparison, 01-01 through 09-30. 2025 (273 days), 690 commits, 176 active days, longest streak of 11 days. 2026 (273 days), 698 commits, 196 active days, longest streak of 15 days.](./comparison.svg)
+
+Both records start on January 1 and use the same peak to scale daily marks. The footer shows B minus A. Drag the slider to read the same date on both records. February 29 stays on a leap year's record and appears as a dash on a common year. Each center shows the actual number of calendar days. A manual cutoff must exist in both years. Auto falls back to February 28 when needed.
+
+To share only daily totals, paste one `YYYY-MM-DD,count` per line. These three rows give 9 commits in 2024 and 2 in 2025 through March 1.
+
+```text
+2024-02-29,5
+2024-03-01,4
+2025-03-01,2
+```
+
+Counts are positive integers. Duplicate dates add up, including any single commit lines. Each day can hold up to 4,294,967,295 commits. Daily totals already have calendar dates, so switching to UTC only changes timestamped lines. Missing dates count as zero. Use matching repository and author filters for a useful comparison.
+
+Save the SVG or the 2880 × 1640 PNG next to your README, then choose **Copy Markdown**. The filename includes both years and the cutoff. The card reveals daily activity patterns and the title you chose.
+
 ## Press your first record
 
 ![Commit Vinyl editor with a square 2400 × 2400 record sleeve and synthetic Git dates](preview.webp)
@@ -33,11 +53,12 @@ With Node.js 22 or later, run the following in the extracted folder. There is no
 ```sh
 node cli.cjs --sample --title "Night shift" --out sample.svg
 node cli.cjs --sample --banner --title "Night shift" --out profile.svg
+node cli.cjs --sample --compare 2025 --year 2026 --through 09-30 --theme nocturne --title "After hours" --out pair.svg
 git -C ../your-repo log --format=%aI | node cli.cjs --title "Side projects" --theme lagoon --out year.svg
 node --test test.cjs
 ```
 
-Use `--banner` for a 3:1 SVG or omit it for a square sleeve. The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit `--out` to stream SVG to stdout. The file option only creates a new file.
+Use `--compare` for side A and `--year` for side B. Omit `--through` for Auto. For a single year, use `--banner` for a 3:1 SVG or omit it for a square sleeve. The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit `--out` to stream SVG to stdout. The file option only creates a new file.
 
 ## Read the grooves
 

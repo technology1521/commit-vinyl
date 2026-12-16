@@ -16,6 +16,26 @@
 
 [看 12 秒演示，用四条跨时区记录试一试](https://technology1521.github.io/zh/notes/year-in-git/)，看看为什么元旦凌晨的提交会出现在去年的唱片上。
 
+## 年度对照，两年看同一段时间
+
+[打开年度对照](https://technology1521.github.io/commit-vinyl/?layout=compare#zh)，或在离线版选择「年度对照」。选两个不同的年份，再填截止日。输入 `09-30` 包含 9 月 30 日当天，`12-31` 表示全年。「自动」会取两年最后一次提交中较早的月日。如果知道数据实际覆盖到哪天，可以手动填写。
+
+![午夜电台 · Git 年度对照，01-01 至 09-30。2025 年共 273 天，690 次提交，活跃 176 天，最长连续 11 天。2026 年共 273 天，698 次提交，活跃 196 天，最长连续 15 天。](./comparison-zh.svg)
+
+两张唱片从 1 月 1 日开始，刻纹长短按两年同期的共同峰值缩放。底栏显示 B 面减 A 面。拖动滑块可查看同一天的两年数据。闰年单独保留 2 月 29 日，平年对应位置显示横线。唱片中心标出各自的实际天数。手动截止日必须在两年中都存在，自动模式在必要时会从 2 月 29 日回退到 2 月 28 日。
+
+只想用每日汇总时，每行填写 `YYYY-MM-DD,次数`。以下三行截至 3 月 1 日，2024 年合计 9 次，2025 年合计 2 次。
+
+```text
+2024-02-29,5
+2024-03-01,4
+2025-03-01,2
+```
+
+次数为正整数，同日数据会累加，可与单次提交的日期混用。单日最多 4,294,967,295 次。切换 UTC 只会调整带时间和时区的记录。未提供的日期按零次计算，建议两年使用相同的仓库和作者筛选条件。
+
+下载 SVG 或 2880 × 1640 的 PNG，与 README 放在同一目录，再点「复制 Markdown」。文件名包含两个年份和截止日。分享前请确认标题和每日活动规律可以公开。
+
 ## 做一张自己的唱片
 
 ![Commit Vinyl 编辑器，使用虚构数据生成 2400 × 2400 的橘红方形封面](preview.webp)
@@ -33,11 +53,12 @@
 ```sh
 node cli.cjs --sample --zh --title "夜班" --out sample.svg
 node cli.cjs --sample --zh --banner --year 2025 --theme lagoon --title "潮汐之间" --out profile.svg
+node cli.cjs --sample --zh --compare 2025 --year 2026 --through 09-30 --theme lagoon --title "午夜电台" --out pair.svg
 git -C ../your-repo log --format=%aI | node cli.cjs --zh --title "周末项目" --theme lagoon --out year.svg
 node --test test.cjs
 ```
 
-加入 `--banner` 可导出 3:1 横幅，默认导出方形封面。默认使用输入中最近的年份。可以用 `--year 2025` 指定年份，`--utc` 按 UTC 日期统计，`--zh` 使用中文标签。配色可选 `cayenne`、`lagoon`、`citrus`、`nocturne`。省略 `--out` 会把 SVG 写到标准输出，指定输出路径时只创建新文件。
+用 `--compare` 指定 A 面年份，`--year` 指定 B 面年份。省略 `--through` 时自动选择截止日。单年模式加入 `--banner` 可导出 3:1 横幅，默认导出方形封面。默认使用输入中最近的年份。可以用 `--year 2025` 指定年份，`--utc` 按 UTC 日期统计，`--zh` 使用中文标签。配色可选 `cayenne`、`lagoon`、`citrus`、`nocturne`。省略 `--out` 会把 SVG 写到标准输出，指定输出路径时只创建新文件。
 
 ## 怎么读这张唱片
 

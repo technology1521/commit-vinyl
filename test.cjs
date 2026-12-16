@@ -122,3 +122,69 @@ test('CLI --banner writes localized SVG with an explicit year and a Chinese titl
   assert.match(r.stdout,/<title>春雨 · 2024 年 Git 唱片/)
   assert.doesNotMatch(r.stdout,/2025 年 Git/)
 })
+
+test('daily totals and repeated lines represent the same history, including UTC dates',()=>{
+  const counted=v.dates('2024-12-31,2\n2025-01-01T02:00:00+03:00\n2025-01-01,3',true)
+  const expanded=v.dates('2024-12-31\n'.repeat(3)+'2025-01-01\n'.repeat(3))
+  assert.deepEqual(counted,expanded)
+  for(const invalid of ['2024-01-01,0','2024-01-01,7.5','2024-01-01,4294967296','2024-01-01,4294967295\n2024-01-01','2024-02-30,1','2024-02-01,1,author']) {
+    assert.throws(()=>v.dates(invalid),/line [12]/)
+  }
+})
+test('a leap day stays separate while March 1 and both streaks line up',()=>{
+  const years=v.dates('2024-02-28\n2024-02-29,8\n2024-03-01,2\n2024-03-02,99\n2025-02-28\n2025-03-01,3')
+  const s=v.compare(years,2024,2025)
+  assert.equal(s.through,'03-01')
+  assert.deepEqual(s.sides.map(x=>[x.days.length,x.total,x.active,x.best]),[[61,11,3,3],[60,4,2,2]])
+  assert.deepEqual(s.sides[0].dial.slice(-3),[1,8,2])
+  assert.deepEqual(s.sides[1].dial.slice(-3),[1,null,3])
+  assert.equal(s.peak,8)
+  assert.deepEqual(s.changes,[-7,-1,-1])
+  assert.equal(years.get(2024)[61],99)
+  assert.equal(v.compare(years,2025,2024,'12-31').sides[1].total,110)
+  assert.throws(()=>v.compare(years,2024,2025,'02-29'),/cutoff/)
+  const leap=v.dates('2020-02-29,3\n2024-02-29,1\n2025-03-01,2')
+  assert.equal(v.compare(leap,2020,2024).through,'02-29')
+  assert.equal(v.compare(leap,2020,2025).through,'02-28')
+})
+test('no activity before a cutoff has zero counts, finite geometry and no exposed later activity',()=>{
+  const input=v.dates('2023-04-01,12\n2025-04-01,13')
+  const comparison=v.compare(input,2023,2025,'01-01')
+  assert.equal(comparison.peak,0)
+  assert.deepEqual(comparison.changes,[0,0,0])
+  assert.deepEqual(comparison.sides.map(x=>x.dial),[[0],[0]])
+  assert.doesNotMatch(v.render(comparison),/NaN|Infinity|undefined/)
+  const other=v.compare(v.dates('2023-10-02\n2025-04-01,999999'),2023,2025,'01-01')
+  assert.equal(v.render(comparison),v.render(other))
+  for (const bad of ['01-00','02-30','12-32','04-31','1-01','2025-03-01',null]) {
+    assert.throws(()=>v.compare(input,2023,2025,bad),/cutoff/)
+  }
+  assert.throws(()=>v.compare(input,2023,2023),/pair/)
+  assert.throws(()=>v.compare(input,2024,2025),/pair/)
+})
+test('both dials use one calendar. Comparison artwork is standalone in each ink',()=>{
+  const years=v.dates('2025-03-05T23:59:22Z\n2026-03-05,3')
+  const s=v.compare(years,2025,2026)
+  for (const theme of Object.keys(v.themes)) {
+    const options={lang:'zh',title:'深夜 [A] <&>',theme,format:'png'}
+    const svg=v.render(s,options)
+    assert.match(svg,/viewBox="0 0 1440 820"/)
+    assert.match(svg,/深夜 \[A\] &lt;&amp;&gt;/)
+    assert.doesNotMatch(svg,/T23:59:22|NaN|Infinity|href=|Commit Vinyl|2026-03-05/)
+    assert.equal((svg.match(/stroke-linecap="round"/g)||[]).length,2)
+    assert.match(v.markdown(s,options),/年度对照.*\.\/commit-vinyl-2025-vs-2026-through-03-05\.png\)$/)
+  }
+  for (const x of [365,1075]) assert.equal(v.dayAt('compare',x/1440,155/820,365),0)
+})
+test('CLI comparison supports nonconsecutive years, strict options and a local cutoff',()=>{
+  const source='2020-02-29,3\n2025-03-01,4\n2026-01-01'
+  const output=cli(source,'--compare','2020','--year','2025','--through','03-01')
+  assert.equal(output.status,0,output.stderr)
+  assert.match(output.stdout,/2020 \(61 days\), 3 commits/)
+  assert.match(output.stdout,/2025 \(60 days\), 4 commits/)
+  for (const args of [['--compare','2020','--banner'],['--through','10-01'],['--compare','2026'],['--compare','2020','--through','02-29']]) {
+    const bad=cli(source,...args)
+    assert.equal(bad.status,2)
+    assert.equal(bad.stdout,'')
+  }
+})

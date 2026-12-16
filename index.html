@@ -41,10 +41,11 @@
         </div>
       </div>
       <p id="message" role="status"></p>
+      <p id="daily" data-t="daily">Daily totals also work, e.g. 2025-03-01,7</p>
     </div>
     <div class="choices">
       <label><span data-t="project">Sleeve title</span><input id="title" maxlength="60" autocomplete="off" value="Night shift" dir="auto"></label>
-      <label><span data-t="year">Year</span><select id="year"></select></label>
+      <label id="singleYear"><span data-t="year">Year</span><select id="year"></select></label>
     </div>
     <div class="finishing">
       <fieldset><legend data-t="ink">Ink</legend>
@@ -64,8 +65,18 @@
       <div class="switch">
         <label><input type="radio" name="layout" value="square" id="square" checked><span data-t="square">Square sleeve</span></label>
         <label><input type="radio" name="layout" value="banner" id="banner"><span data-t="banner">README banner</span></label>
+        <label><input type="radio" name="layout" value="compare" id="compare"><span data-t="compare">Compare</span></label>
       </div>
     </fieldset>
+    <div id="pairControls" hidden>
+      <div id="pairFields">
+        <label><span data-t="leftYear">Side A</span><select id="leftYear"></select></label>
+        <label><span data-t="rightYear">Side B</span><select id="rightYear"></select></label>
+        <label><span data-t="through">Through</span><input id="through" type="text" maxlength="5" placeholder="MM-DD" spellcheck="false" autocomplete="off" aria-describedby="pairNote"></label>
+        <button id="auto" data-t="auto">Auto</button>
+      </div>
+      <p id="pairNote" role="status"></p>
+    </div>
     <div id="stage">
       <div id="sleeve" role="img"></div>
       <div id="hover" hidden></div>
