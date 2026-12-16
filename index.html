@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Print a year of Git commits as a vinyl sleeve. Paste dates, choose the ink and save a local SVG or PNG. No sign-in or upload.">
+<meta name="description" content="Turn a year of Git commits into a vinyl sleeve or GitHub README banner. Paste dates, choose the ink and save a local SVG or PNG. No sign-in or upload.">
 <title>Commit Vinyl — Press a year of Git history</title>
 <link rel="icon" href="record.svg" type="image/svg+xml">
 <link rel="stylesheet" href="press.css">
@@ -22,7 +22,7 @@
     <div class="intro">
       <p class="eyebrow"><b></b> <span data-t="stamp">OFFLINE RECORD PRESS</span></p>
       <h1 data-t="hero">Your year<br>on vinyl.</h1>
-      <p class="lede" data-t="lede">Turn Git dates into a record sleeve. One line per day, one side per year.</p>
+      <p class="lede" data-t="lede">Turn a year of Git history into a record sleeve or a banner for your GitHub profile.</p>
     </div>
     <div class="source">
       <h2><span data-t="source">Commit dates</span> <span id="sourceBadge"></span></h2>
@@ -59,6 +59,13 @@
     </div>
   </section>
   <section class="deck" aria-label="Vinyl">
+    <fieldset class="layouts">
+      <legend data-t="layout">Layout</legend>
+      <div class="switch">
+        <label><input type="radio" name="layout" value="square" id="square" checked><span data-t="square">Square sleeve</span></label>
+        <label><input type="radio" name="layout" value="banner" id="banner"><span data-t="banner">README banner</span></label>
+      </div>
+    </fieldset>
     <div id="stage">
       <div id="sleeve" role="img"></div>
       <div id="hover" hidden></div>
@@ -69,12 +76,27 @@
       <span id="hits"></span>
     </div>
     <div class="save">
-      <button id="png"><span data-t="png">Save PNG</span><small>2400 × 2400</small></button>
+      <button id="png"><span data-t="png">Save PNG</span><small id="pixels">2400 × 2400</small></button>
       <button id="svg"><span data-t="svg">Save SVG</span><small data-t="vector">Vector</small></button>
     </div>
+    <section id="readme" aria-labelledby="paste" hidden>
+      <div class="snippet">
+        <label id="paste" for="markdown" data-t="paste">README Markdown</label>
+        <label class="extension"><span data-t="format">Image</span>
+          <select id="format"><option value="svg">SVG</option><option value="png">PNG</option></select>
+        </label>
+      </div>
+      <p id="placement" data-t="placement">Save the image next to README.md, then paste this snippet into the file.</p>
+      <textarea readonly rows="4" id="markdown" aria-describedby="placement" spellcheck="false"></textarea>
+      <div class="snippet">
+        <label class="clock"><input type="checkbox" id="credit"><span data-t="credit">Add a credit link</span></label>
+        <button id="copyMarkdown" data-t="copyMarkdown">Copy Markdown</button>
+      </div>
+      <p id="copyStatus" role="status"></p>
+    </section>
     <details>
       <summary data-t="legend">How to read the record</summary>
-      <p data-t="explain"></p>
+      <p id="explain" data-t="explain"></p>
     </details>
   </section>
 </main>

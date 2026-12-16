@@ -72,3 +72,53 @@ test('New-file output cannot replace existing artwork',t=>{
   assert.equal(cli('2022-01-01','--out',out).status,2)
   assert.deepEqual(fs.readFileSync(out),bytes)
 })
+
+test('Banner labels, calendar bars and peak ties use the same dates, including leap day',()=>{
+  const s=v.summary(2024,v.dates('2024-02-29\n2024-02-29\n2024-03-01\n2024-04-30\n2024-04-30').get(2024))
+  const art=v.render(s,{layout:'banner',title:'二月 & <雨>',lang:'zh'})
+  assert.match(art,/viewBox="0 0 1440 480"/)
+  assert.match(art,/二月 &amp; &lt;雨&gt; · 2024 年 Git 唱片，5 次提交，活跃 3 天，最长连续 2 天，峰值日 2024-02-29 有 2 次提交。/)
+  assert.match(art,/作者当地日期 \/ 366 天/)
+  const bars=Array.from(art.matchAll(/<rect x="(\d+)"[^>]* height="(\d+)"/g),m=>[Number(m[1]),Number(m[2])])
+  assert.equal(bars.length,3)
+  assert.equal(bars[0][1],bars[2][1])
+  assert.ok(Math.abs(bars[0][1]-bars[1][1]*2)<=1)
+  assert.equal(bars[2][0]-bars[1][0],bars[1][0]-bars[0][0])
+})
+test('Banner output is standalone across themes and never embeds source timestamps or a credit',()=>{
+  const s=v.summary(2025,v.dates('2024-12-31T23:01:02-04:00',true).get(2025))
+  for (const theme of Object.keys(v.themes)) {
+    const art=v.render(s,{layout:'banner',title:'Night 🦉',theme,utc:true,credit:true})
+    assert.ok(art.includes(v.themes[theme][0]))
+    assert.match(art,/UTC \/ 365 DAYS/)
+    assert.match(art,/1 commit, 1 active day, longest streak of 1 day, peak of 1 commit on 2025-01-01/)
+    assert.doesNotMatch(art,/NaN|Infinity|23:01:02|github\.com|commit vinyl|<image|href=|<script/i)
+  }
+})
+test('Markdown protects punctuation, keeps the downloaded name and makes credit opt-in',()=>{
+  const s=v.summary(2026,v.dates('2026-07-01').get(2026))
+  const title='a [x](abc) *!_ | <&> \\'
+  const md=v.markdown(s,{title})
+  assert.ok(md.startsWith('![a \\[x\\](abc) \\*\\!\\_ \\| &lt;&amp;&gt; \\\\'))
+  assert.ok(md.endsWith('](./commit-vinyl-2026-banner.svg)'))
+  assert.doesNotMatch(md,/https?:|\n/)
+  const zh=v.markdown(s,{title:'晚风',format:'png',lang:'zh',credit:true})
+  assert.match(zh,/晚风 · 2026 年 Git 唱片，1 次提交/)
+  assert.ok(zh.includes('](./commit-vinyl-2026-banner.png)\n\n使用 [Commit Vinyl](https://github.com/technology1521/commit-vinyl) 制作。'))
+  assert.equal(v.name(2026,'square','png'),'commit-vinyl-2026.png')
+})
+test('Inspecting the grooves respects both dial centers and ignores the year and spindle',()=>{
+  assert.equal(v.dayAt('banner',246/1440,80/480,365),0)
+  assert.equal(v.dayAt('banner',406/1440,.5,366),91)
+  assert.equal(v.dayAt('banner',.5,.5,365),-1)
+  assert.equal(v.dayAt('banner',246/1440,.5,365),-1)
+  assert.equal(v.dayAt('square',.5,.75,366),183)
+  assert.equal(v.dayAt('square',.25,.5025,365),273)
+})
+test('CLI --banner writes localized SVG with an explicit year and a Chinese title',()=>{
+  const r=cli('2024-02-29\n2025-03-04','--year','2024','--title','春雨','--zh','--theme','lagoon','--banner')
+  assert.equal(r.status,0,r.stderr)
+  assert.match(r.stdout,/viewBox="0 0 1440 480"/)
+  assert.match(r.stdout,/<title>春雨 · 2024 年 Git 唱片/)
+  assert.doesNotMatch(r.stdout,/2025 年 Git/)
+})

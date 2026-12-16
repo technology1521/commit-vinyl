@@ -2,14 +2,24 @@
 const $ = id => document.getElementById(id)
 const V = window.Vinyl
 const sample = V.sample()
+$('banner').checked = new URLSearchParams(location.search).get('layout')==='banner'
+$('square').checked = !$('banner').checked
+const layout = () => $('banner').checked ? 'banner' : 'square'
+const options = () => ({title:$('title').value,theme,lang:zh?'zh':'en',utc:$('utc').checked,demo:demo(),layout:layout()})
 let zh = location.hash === '#zh' || (location.hash !== '#en' && navigator.language.startsWith('zh'))
-let theme = 'cayenne', years, stats, art, version=0, loading=false, currentError=''
+let theme = 'cayenne', years, stats, art, version=0, saveVersion=0, loading=false, currentError=''
 const words = {
   stamp:['OFFLINE RECORD PRESS','本地唱片工坊'],
-  lede:['Turn Git dates into a record sleeve. One line per day, one side per year.','把 Git 提交日期印成唱片封面。每天一道刻纹，每年一张唱片。'],
+  lede:['Turn a year of Git history into a record sleeve or a banner for your GitHub profile.','把一年的 Git 提交刻成唱片，做成方形封面或 GitHub 主页横幅。'],
+  layout:['Layout','版式'], square:['Square sleeve','方形封面'], banner:['README banner','README 横幅'],
+  paste:['README Markdown','README 代码'], format:['Image','图片格式'],
+  placement:['Save the image next to README.md, then paste this snippet into the file.','将下载的图片与 README.md 放在同一目录，再把下方代码粘贴到 README.md。'],
+  credit:['Add a credit link','附上工具链接'],copyMarkdown:['Copy Markdown','复制 Markdown'],
+  manual:['Text selected. Copy it with your keyboard or the selection menu.','已选中代码，请用快捷键或长按菜单复制。'],
+  monthly:['The bars compare monthly commit totals.','横幅下方的柱形图显示每月的提交总数。'],
   source:['Commit dates','提交日期'], how:['Run this inside a repository. Paste the output below.','在仓库里执行这条命令，把输出粘贴到下方。'],
   copy:['Copy','复制'], copied:['Copied','已复制'], file:['Open file','打开文件'], restore:['Reset sample','恢复示例'],
-  local:['Local only','仅本地处理'], project:['Sleeve title','封面标题'], year:['Year','年份'],ink:['Ink','配色'], utc:['Group by UTC','按 UTC 分组'],
+  local:['Local only','仅本地处理'], project:['Title','标题'], year:['Year','年份'],ink:['Ink','配色'], utc:['Group by UTC','按 UTC 分组'],
   png:['Save PNG','下载 PNG'],svg:['Save SVG','下载 SVG'],vector:['Vector','矢量图'],
   footer:['Made from dates, ink and a little math.','用日期、油墨和一点数学制成。'],
   legend:['How to read the record','怎么读这张唱片'],
@@ -36,10 +46,19 @@ function inspect(i) {
   $('day').setAttribute('aria-valuetext',date+' · '+n+unit)
   $('hover').textContent=date+' · '+n+unit
 }
+function snippet() {
+  saveVersion++
+  $('copyStatus').textContent=''
+  $('markdown').value = stats && !loading && layout()==='banner'
+    ? V.markdown(stats,{...options(),format:$('format').value,credit:$('credit').checked}) : ''
+  $('markdown').rows = $('credit').checked ? 6 : 4
+}
 function controls(valid) {
-  for (const id of ['svg','png','day','year']) $(id).disabled=!valid
+  for (const id of ['svg','png','day','year','markdown','copyMarkdown','credit','format','square','banner']) $(id).disabled=!valid
   $('sourceBadge').textContent = t(valid ? demo()?'sample':'own' : 'error')
   $('sleeve').dataset.invalid=String(!valid)
+  $('copyStatus').textContent=''
+  if (!valid) $('markdown').value=''
 }
 function fail(message) {
   currentError=message
@@ -55,9 +74,17 @@ function draw(resetDay=false) {
   if (!years || loading) return
   const year=Number($('year').value)
   stats=V.summary(year,years.get(year))
-  art=V.render(stats,{title:$('title').value,theme,lang:zh?'zh':'en',utc:$('utc').checked,demo:demo()})
+  const settings=options()
+  const {width,height}=V.frame(settings.layout)
+  art=V.render(stats,settings)
+  $('sleeve').dataset.layout=settings.layout
+  $('readme').hidden=settings.layout!=='banner'
+  $('pixels').textContent=(width*2)+' × '+(height*2)
+  $('hover').hidden=true
+  $('explain').textContent=t('explain')+($('readme').hidden?'':' '+t('monthly'))
   $('sleeve').replaceChildren(document.importNode(new DOMParser().parseFromString(art,'image/svg+xml').documentElement,true))
-  $('sleeve').setAttribute('aria-label',V.cleanTitle($('title').value)+' / '+year+' / '+stats.total+(zh?' 次提交':' commits'))
+  $('sleeve').setAttribute('aria-label',V.alt(stats,settings))
+  snippet()
   $('day').max=stats.days.length-1
   inspect(resetDay ? stats.peakDay : Number($('day').value))
   controls(true)
@@ -89,19 +116,32 @@ function language() {
   else draw()
 }
 $('language').onclick=()=>{zh=!zh;language()}
+$('square').onchange=$('banner').onchange=()=>draw()
+$('format').onchange=$('credit').onchange=snippet
+$('copyMarkdown').onclick=async()=>{
+  const field=$('markdown'), text=field.value
+  if (!text || field.disabled) return
+  try {
+    await navigator.clipboard.writeText(text)
+    if (field.value===text) $('copyStatus').textContent=t('copied')
+  } catch {
+    if (field.value!==text) return
+    field.focus()
+    field.select()
+    $('copyStatus').textContent=t('manual')
+  }
+}
 $('dates').oninput=()=>{version++;loading=false;read()}
 $('utc').onchange=()=>{if(!currentError || currentError.startsWith('line ')) read(true)}
 $('year').onchange=()=>draw(true)
 $('title').oninput=()=>draw()
 $('day').oninput=()=>inspect(Number($('day').value))
 $('stage').onpointermove=e=>{
-  if (!stats || e.pointerType==='touch') return
+  if (!stats || loading || e.pointerType==='touch') return
   const r=$('stage').getBoundingClientRect()
-  const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5025
-  const d=Math.hypot(x,y)
-  if (d<.105 || d>.35) { $('hover').hidden=true; return }
-  const turn=(Math.atan2(y,x)/(2*Math.PI)+1.25)%1
-  inspect(Math.floor(turn*stats.days.length))
+  const day=V.dayAt(layout(),(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height,stats.days.length)
+  if (day<0) { $('hover').hidden=true; return }
+  inspect(day)
   $('hover').hidden=false
 }
 $('stage').onpointerleave=()=>{$('hover').hidden=true}
@@ -166,21 +206,33 @@ function save(blob,name) {
   setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 const svgBlob=()=>new Blob([art],{type:'image/svg+xml;charset=utf-8'})
-$('svg').onclick=()=>save(svgBlob(),'commit-vinyl-'+stats.year+'.svg')
+function savedFormat(format) {
+  if (layout()!=='banner') return
+  $('format').value=format
+  snippet()
+}
+$('svg').onclick=()=>{
+  save(svgBlob(),V.name(stats.year,layout(),'svg'))
+  savedFormat('svg')
+}
 $('png').onclick=async()=>{
   const image=new Image()
   const svg=URL.createObjectURL(svgBlob())
-  const name='commit-vinyl-'+stats.year+'.png'
+  const name=V.name(stats.year,layout(),'png')
+  const {width,height}=V.frame(layout())
+  const request=++saveVersion
   try {
     image.src=svg
     await image.decode()
     const canvas=document.createElement('canvas')
-    canvas.width=canvas.height=2400
-    canvas.getContext('2d').drawImage(image,0,0,2400,2400)
+    canvas.width=width*2
+    canvas.height=height*2
+    canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'))
     if (!blob) throw Error()
     save(blob,name)
-  } catch { $('message').textContent=t('download') }
+    if (request===saveVersion && stats && !loading) savedFormat('png')
+  } catch { if (request===saveVersion && stats && !loading) $('message').textContent=t('download') }
   finally { URL.revokeObjectURL(svg) }
 }
 language()

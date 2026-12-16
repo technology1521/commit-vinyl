@@ -49,6 +49,26 @@ legend{float:left;padding:5px 11px 0 0}
 .clock{display:flex;gap:6px;cursor:pointer}
 input[type=checkbox]{accent-color:var(--ink);width:16px;height:16px;margin:0}
 .deck{max-width:690px}
+.layouts,.snippet,.switch,.extension{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.layouts{margin-bottom:14px;flex-wrap:wrap}
+.layouts legend{padding:0}
+.switch{gap:0;border:1px solid var(--ink);border-radius:5px}
+.switch label{cursor:pointer;position:relative}
+.switch input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch span{display:block;padding:8px 16px;border-radius:3px}
+.switch input:checked+span{color:var(--paper);background:var(--ink)}
+.switch input:focus-visible+span{outline:3px solid #227869;outline-offset:4px}
+.switch input:not(:checked):hover+span{color:var(--hot)}
+#readme{margin-top:20px;padding:15px 0 0;border-top:1px solid var(--rule)}
+#paste{font-size:16px}
+.snippet{flex-wrap:wrap}
+.extension select{margin:0;width:80px;height:35px;font:600 14px var(--mono)}
+#readme p{font-size:14px;color:var(--hint)}
+#placement{margin:6px 0 10px}
+#markdown{min-height:7.8em;padding:10px 12px;border:1px solid var(--rule);background:#fffdf8;border-radius:5px;overflow-wrap:anywhere;margin-bottom:10px}
+#copyMarkdown{padding:8px 12px;border:1px solid currentColor;border-radius:5px}
+#copyStatus:not(:empty){margin-top:8px}
+#sleeve[data-layout=banner]{aspect-ratio:3}
 #stage{position:relative}
 #sleeve{aspect-ratio:1;position:relative;box-shadow:0 3px 4px #48220419,0 14px 27px -15px #44241455}
 #sleeve svg{width:100%;height:auto;display:block}
@@ -77,10 +97,13 @@ footer{border-top:1px solid var(--rule);padding:18px 0 35px;color:var(--hint);fo
  .choices{order:4;width:100%}.finishing{order:5;width:100%;flex-wrap:wrap}
  h1,:lang(zh-CN) h1{font-size:clamp(30px,9vw,53px);line-height:1.02}h1 br{display:none}
  .lede{font-size:15px;margin:8px 0 20px}.eyebrow{font-size:10px;margin-bottom:10px}
+ .switch span{font-size:13px;padding-inline:10px}
  #cursor{gap:9px;font-size:12px;margin:10px 0}
  footer{align-items:flex-start;font-size:10px}footer span:last-child{text-align:right;max-width:54%}
 }
 @media(max-width:375px){
+ .layouts legend{padding:0;font-size:12px}.switch span{padding-inline:7px;font-size:12px}
+ #paste{font-size:14px}.extension,#copyMarkdown{font-size:12px}
  .brand{font-size:18px;gap:6px}nav button{padding:4px 6px}
  .row{gap:10px}.row button,#local{font-size:11px}
  .choices{grid-template-columns:1fr 85px}.clock{font-size:13px}

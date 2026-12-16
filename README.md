@@ -2,11 +2,23 @@
 
 **[Make a record](https://technology1521.github.io/commit-vinyl/)** · [简体中文](README.zh-CN.md) · [Offline HTML](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [Download ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
-**Turn a year of Git commits into a record sleeve.** Print a 2400 × 2400 PNG for your year in review or keep the SVG in your README. All you need is one date per commit. Works offline.
+**Turn a year of Git commits into a record sleeve or a GitHub profile banner.** Paste one date per commit. Save a local SVG or print a PNG. Works offline.
 
-![Commit Vinyl preview with an orange record sleeve and synthetic Git dates](preview.webp)
+![Night shift · 2026 Git record with 954 commits, 261 active days, longest streak of 15 days, peak of 11 commits on 2026-07-14.](./banner.svg)
+
+## Add a record to your README
+
+1. [Open the banner editor](https://technology1521.github.io/commit-vinyl/?layout=banner#en) or choose **README banner** in the offline app. The example above uses synthetic dates. Replace them with your own using the steps below.
+2. Save the SVG or the 2880 × 960 PNG next to `README.md`. **Copy Markdown** uses the last download’s extension and includes your title and stats as alt text. If clipboard access is unavailable, copy the selected text manually.
+3. Paste the snippet into `README.md` and commit both files. Keep the suggested filename or edit its relative path in the snippet. The banner contains no watermark. **Add a credit link** optionally adds a separate line below it.
+
+The image is a snapshot. To refresh it, replace the image and update the alt text with a new snippet.
+
+[Watch the 12-second demo and try four dates across two time zones](https://technology1521.github.io/notes/year-in-git/) to see why a January 1 commit can appear on last year's record.
 
 ## Press your first record
+
+![Commit Vinyl editor with a square 2400 × 2400 record sleeve and synthetic Git dates](preview.webp)
 
 1. Extract the ZIP and open **index.html**. Try the four inks with the built-in sample.
 2. Run `git log --format=%aI` inside your repository. Copy the dates into **Commit dates**, or open a UTF-8 text file with one date per line.
@@ -20,16 +32,19 @@ With Node.js 22 or later, run the following in the extracted folder. There is no
 
 ```sh
 node cli.cjs --sample --title "Night shift" --out sample.svg
+node cli.cjs --sample --banner --title "Night shift" --out profile.svg
 git -C ../your-repo log --format=%aI | node cli.cjs --title "Side projects" --theme lagoon --out year.svg
 node --test test.cjs
 ```
 
-The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit `--out` to stream SVG to stdout. The file option only creates a new file.
+Use `--banner` for a 3:1 SVG or omit it for a square sleeve. The CLI chooses the latest year in your data. Set `--year 2025` for another year, `--utc` for UTC day boundaries, or `--zh` for Chinese labels. Ink choices are `cayenne`, `lagoon`, `citrus` and `nocturne`. Omit `--out` to stream SVG to stdout. The file option only creates a new file.
 
 ## Read the grooves
 
-January starts at 12 o’clock. Follow the record clockwise. Each active day gets a line whose length is proportional to the square root of its commit count, scaled to that year’s busiest day. The inner curves smooth the preceding seven days including today, using available days at the start of January. Equal peaks show the earliest date. Streaks reset on January 1.
+January starts at 12 o’clock. Follow the record clockwise. Each active day gets a line whose length is proportional to the square root of its commit count, scaled to that year’s busiest day. The inner curves smooth the preceding seven days including today, using available days at the start of January. Equal peaks show the earliest date. Streaks reset on January 1. Banner bars compare monthly commit totals. Solid bars mark the busiest months.
 
 The artwork shows the selected Git history. Different branches, shallow clones and author filters can produce different records. The browser reads up to 16 MiB of ISO timestamps like `2025-01-01T01:00:00+09:00` or dates like `2025-02-01`. Dates retain the written calendar day by default. Checking UTC moves the first example to December 31, 2024. Date-only lines stay on the same day.
 
 The demo uses invented dates. The app runs locally without analytics, a GitHub token or a backend. Exported artwork reveals the title and daily activity pattern. Check both before sharing. To report a problem, include a couple of fictional date lines and the result you expected.
+
+For an optional offline browser check, run `node browser.cjs` with Playwright and its Chromium browser installed. Set `VINYL_BROWSER` to `chrome` or `msedge` to use a local browser. The app and CLI have no dependencies.
