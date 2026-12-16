@@ -1,8 +1,10 @@
 # Commit Vinyl
 
-**[Make a record](https://technology1521.github.io/commit-vinyl/)** · [简体中文](README.zh-CN.md) · [Offline HTML](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [Download ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT](LICENSE)
+**[Make a record](https://technology1521.github.io/commit-vinyl/#en)** · [简体中文](README.zh-CN.md) · [Offline HTML](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [Download ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT](LICENSE)
 
 **Turn a year of Git commits into a record sleeve or a GitHub profile banner.** Paste one date per commit. Save a local SVG or print a PNG. Works offline.
+
+[How did four commits in 2025 become one, then zero?](https://technology1521.github.io/notes/git-year-count/) Change the time field, switch to UTC or skip a merge in a five-commit example.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./banner-dark.svg">
@@ -90,6 +92,8 @@ January starts at 12 o’clock. Follow the record clockwise. Each active day get
 
 The artwork shows the selected Git history. Different branches, shallow clones and author filters can produce different records. The browser reads up to 16 MiB of ISO timestamps like `2025-01-01T01:00:00+09:00` or dates like `2025-02-01`. Dates retain the written calendar day by default. Checking UTC moves the first example to December 31, 2024. Date-only lines stay on the same day.
 
-The demo uses invented dates. The app runs locally without analytics, a GitHub token or a backend. Exported artwork reveals the title and daily activity pattern. Check both before sharing. To report a problem, include a couple of fictional date lines and the result you expected.
+The demo uses invented dates. The app runs locally without analytics, a GitHub token or a backend. Exported artwork reveals the title and daily activity pattern. Check both before sharing.
 
 For an optional offline browser check, run `node browser.cjs` with Playwright and its Chromium browser installed. Set `VINYL_BROWSER` to `chrome` or `msedge` to use a local browser. The app and CLI have no dependencies.
+
+[Report a problem](https://github.com/technology1521/commit-vinyl/issues/new) with a few fictional timestamps, the selected year and the UTC setting. Leave out private history.

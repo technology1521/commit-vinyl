@@ -1,8 +1,10 @@
 # Commit Vinyl · 把一年刻成唱片
 
-**[在线做唱片](https://technology1521.github.io/commit-vinyl/)** · [English](README.md) · [下载单文件](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [下载 ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT 许可](LICENSE)
+**[在线做唱片](https://technology1521.github.io/commit-vinyl/#zh)** · [English](README.md) · [下载单文件](https://github.com/technology1521/commit-vinyl/releases/latest/download/commit-vinyl.html) · [下载 ZIP](https://github.com/technology1521/commit-vinyl/archive/refs/heads/main.zip) · [MIT 许可](LICENSE)
 
 **把一年的 Git 提交做成唱片封面或 GitHub 主页横幅。** 只需每次提交的日期，就能在本地导出 SVG 或 PNG，离线可用。
+
+[2025 年的 4 次提交，怎么变成了 1 次又变成 0 次？](https://technology1521.github.io/zh/notes/git-year-count/)用五条虚构记录切换时间字段、时区和合并选项，逐条查看年份归属。
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./banner-zh-dark.svg">
@@ -90,6 +92,8 @@ node --test test.cjs
 
 输入上限 16 MiB，支持 `2025-01-01T01:00:00+09:00` 和 `2025-02-01`。默认按作者当地日期统计，勾选 UTC 后第一条会落在 2024 年 12 月 31 日。只有日期的行不受时区影响。不同分支、浅克隆和作者过滤会改变结果。
 
-内置日期均为虚构。应用在浏览器本地运行，无需 GitHub 令牌。导出的图片会展示标题和按天统计的活动规律，分享前请确认。反馈问题时建议只附几行虚构日期和预期结果。
+内置日期均为虚构。应用在浏览器本地运行，无需 GitHub 令牌。导出的图片会展示标题和按天统计的活动规律，分享前请确认。
 
 可选的离线浏览器测试需要 Playwright 和它配套的 Chromium，运行 `node browser.cjs` 即可。将环境变量 `VINYL_BROWSER` 设为 `chrome` 或 `msedge` 可使用已安装的浏览器。应用和命令行工具本身无需安装依赖。
+
+[反馈问题](https://github.com/technology1521/commit-vinyl/issues/new)时，请用几行虚构时间、所选年份和 UTC 设置说明情况，省去私有提交记录。
